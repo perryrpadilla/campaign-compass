@@ -200,6 +200,8 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
   const showWarning = o.sustainabilityAssessment.startsWith("Unsustainable") || o.sustainabilityAssessment.startsWith("Caution");
   const isDanger = o.sustainabilityAssessment.startsWith("Unsustainable");
 
+  const [selectedScenario, setSelectedScenario] = useState<"conservative" | "moderate" | "optimistic">("moderate");
+  const activeScenario = scenarios[selectedScenario];
   const [refOpen, setRefOpen] = useState(false);
 
   return (
