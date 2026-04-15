@@ -68,7 +68,7 @@ export default function InputSidebar({ inputs, onChange }: Props) {
   const { toast } = useToast();
 
   const set = <K extends keyof Inputs>(key: K, value: Inputs[K]) => onChange({ ...inputs, [key]: value });
-  const providerSum = inputs.googlePercent + inputs.microsoftPercent + inputs.otherPercent;
+  
 
   const handleAiSuggest = async () => {
     if (!websiteUrl && !bizDescription) {
@@ -180,12 +180,6 @@ export default function InputSidebar({ inputs, onChange }: Props) {
           <div className="mt-3">
             <NumberField label="Bounce/opt-out attrition rate" helper="Contacts that drop off before completing the sequence." value={inputs.attritionRate} onChange={v => set("attritionRate", v)} min={0} max={100} suffix="%" />
             <NumberField label="Steps in email sequence" helper="Total emails per prospect. 3-5 is standard." value={inputs.sequenceSteps} onChange={v => set("sequenceSteps", v)} min={1} max={10} />
-            <NumberField label="% prospects on Google Workspace" helper="" value={inputs.googlePercent} onChange={v => set("googlePercent", v)} min={0} max={100} suffix="%" />
-            <NumberField label="% prospects on Microsoft 365" helper="" value={inputs.microsoftPercent} onChange={v => set("microsoftPercent", v)} min={0} max={100} suffix="%" />
-            <NumberField label="% prospects on other providers" helper="" value={inputs.otherPercent} onChange={v => set("otherPercent", v)} min={0} max={100} suffix="%" />
-            {providerSum !== 100 && (
-              <p className="text-xs text-destructive font-medium">⚠ Provider percentages must sum to 100% (currently {providerSum}%)</p>
-            )}
           </div>
         )}
       </div>

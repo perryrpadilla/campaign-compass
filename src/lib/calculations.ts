@@ -52,10 +52,6 @@ export function calculate(i: Inputs): Outputs {
   const expectedMeetingsPerMonth = Math.floor(positiveReplies * meetingBookedRate);
   const meetingsPerWeek = positiveReplies * meetingBookedRate / WEEKS_PER_MONTH;
 
-  // ESP split
-  const googleMailboxes = Math.ceil(mailboxes * i.googlePercent / 100);
-  const microsoftMailboxes = Math.ceil(mailboxes * i.microsoftPercent / 100);
-  const otherMailboxes = Math.max(0, mailboxes - googleMailboxes - microsoftMailboxes);
 
   // Budget
   const infrastructureCost = domains * 1.17 + mailboxes * 4.50 + mailboxes * 3.00;
@@ -90,7 +86,7 @@ export function calculate(i: Inputs): Outputs {
     risk, emailsPerMailboxPerDay: epd, domains, mailboxes, dailySendCapacity, monthlyEmailVolume,
     newContactsPerMonth, newContactsPerWeek, openRate, replyRate, positiveReplyRate, meetingBookedRate,
     opens, totalReplies, positiveReplies, expectedMeetingsPerMonth, meetingsPerWeek,
-    googleMailboxes, microsoftMailboxes, otherMailboxes,
+    
     infrastructureCost, totalCost, remainingBudget, costPerMeeting,
     companiesInMarket, totalAddressableContacts, findableEmails, targetContactsPerCompany,
     monthsOfRunway, recommendedMaxPerMonth, sustainabilityAssessment, volumeAlignment,

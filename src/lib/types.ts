@@ -24,9 +24,6 @@ export interface Inputs {
   seniority: Seniority;
   attritionRate: number;
   sequenceSteps: number;
-  googlePercent: number;
-  microsoftPercent: number;
-  otherPercent: number;
   sendingPlatformCost: number;
   enrichmentCost: number;
   dialerCost: number;
@@ -50,9 +47,6 @@ export interface Outputs {
   positiveReplies: number;
   expectedMeetingsPerMonth: number;
   meetingsPerWeek: number;
-  googleMailboxes: number;
-  microsoftMailboxes: number;
-  otherMailboxes: number;
   infrastructureCost: number;
   totalCost: number;
   remainingBudget: number;
@@ -81,9 +75,6 @@ export const DEFAULT_INPUTS: Inputs = {
   seniority: "Director",
   attritionRate: 8,
   sequenceSteps: 5,
-  googlePercent: 50,
-  microsoftPercent: 40,
-  otherPercent: 10,
   sendingPlatformCost: 0,
   enrichmentCost: 0,
   dialerCost: 0,
