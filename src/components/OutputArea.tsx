@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { Inputs, Outputs } from "@/lib/types";
 import { calculate, scenarioMeetings } from "@/lib/calculations";
 import { formatNumber, formatCurrency, formatPercent } from "@/lib/formatters";
-import { CalendarDays, Mail, Users, TrendingUp, AlertTriangle, Server, DollarSign, Globe, Clock, ChevronDown, ChevronRight } from "lucide-react";
+import { CalendarDays, Mail, Users, TrendingUp, AlertTriangle, Server, DollarSign, Globe, Clock, ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
 
 interface Props {
   inputs: Inputs;
@@ -78,6 +78,108 @@ function HeroMetric({ inputs, o }: { inputs: Inputs; o: Outputs }) {
       <p className="text-6xl font-extrabold">{o.totalMeetingsOverCampaign ?? 0}</p>
       <p className="text-lg opacity-80 mt-1">{o.expectedMeetingsPerMonth} meetings/month × {inputs.campaignDuration} months</p>
     </div>
+  );
+}
+
+interface BudgetLineItem {
+  label: string;
+  defaultUnit: number;
+  defaultQty: number;
+}
+
+function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outputs; onUpdateCosts: Props["onUpdateCosts"] }) {
+  const rows: BudgetLineItem[] = [
+    { label: "Mailforge domains", defaultUnit: 1.17, defaultQty: o.domains },
+    { label: "Mailforge mailboxes", defaultUnit: 3.00, defaultQty: o.mailboxes },
+    { label: "Warmforge warmup", defaultUnit: 3.00, defaultQty: o.mailboxes },
+    { label: `Salesforge (${o.salesforgePlan})`, defaultUnit: o.salesforgeCost, defaultQty: 1 },
+    { label: "Enrichment/list building", defaultUnit: 0, defaultQty: 1 },
+    { label: "Dialer (multichannel)", defaultUnit: 0, defaultQty: 1 },
+  ];
+
+  const [overrides, setOverrides] = useState<Record<number, { unit?: number; qty?: number }>>({});
+  const hasOverrides = Object.keys(overrides).length > 0;
+
+  const getUnit = (i: number) => overrides[i]?.unit ?? rows[i].defaultUnit;
+  const getQty = (i: number) => overrides[i]?.qty ?? rows[i].defaultQty;
+  const getTotal = (i: number) => getUnit(i) * getQty(i);
+
+  const setOverride = (i: number, field: "unit" | "qty", value: number) => {
+    setOverrides(prev => ({ ...prev, [i]: { ...prev[i], [field]: value } }));
+  };
+
+  const resetOverrides = () => setOverrides({});
+
+  const grandTotal = rows.reduce((sum, _, i) => sum + getTotal(i), 0);
+
+  return (
+    <Card>
+      <div className="flex items-center justify-between mb-1">
+        <h3 className="section-title flex items-center gap-2 mb-0"><DollarSign className="w-5 h-5 text-primary" /> Budget Breakdown</h3>
+        {hasOverrides && (
+          <button onClick={resetOverrides} className="flex items-center gap-1 text-xs text-primary hover:underline">
+            <RotateCcw className="w-3 h-3" /> Reset to defaults
+          </button>
+        )}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="text-left py-2 text-muted-foreground font-medium">Line Item</th>
+              <th className="text-right py-2 text-muted-foreground font-medium">Unit/Mo</th>
+              <th className="text-right py-2 text-muted-foreground font-medium">Qty</th>
+              <th className="text-right py-2 text-muted-foreground font-medium">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i} className="border-b border-border/50">
+                <td className="py-1.5 text-muted-foreground">{row.label}</td>
+                <td className="py-1.5 text-right">
+                  <div className="inline-flex items-center">
+                    <span className="text-xs text-muted-foreground mr-1">$</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      value={getUnit(i)}
+                      onChange={e => setOverride(i, "unit", Number(e.target.value))}
+                      className="w-20 text-right text-sm bg-secondary rounded px-2 py-0.5 border border-border"
+                    />
+                  </div>
+                </td>
+                <td className="py-1.5 text-right">
+                  <input
+                    type="number"
+                    min={0}
+                    value={getQty(i)}
+                    onChange={e => setOverride(i, "qty", Number(e.target.value))}
+                    className="w-16 text-right text-sm bg-secondary rounded px-2 py-0.5 border border-border"
+                  />
+                </td>
+                <td className="py-1.5 text-right font-medium">{formatCurrency(getTotal(i))}</td>
+              </tr>
+            ))}
+            {o.salesforgePlan === "Growth+" && (
+              <tr>
+                <td colSpan={4} className="py-1 text-xs text-warning">⚠️ Volume exceeds Growth plan limits. Contact Salesforge for custom pricing.</td>
+              </tr>
+            )}
+            <tr className="font-semibold border-t-2 border-border">
+              <td className="py-2" colSpan={3}>Total</td>
+              <td className="py-2 text-right">{formatCurrency(grandTotal)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 flex gap-6 text-sm">
+        {inputs.mode === "budget" && (
+          <div><span className="text-muted-foreground">Remaining budget:</span> <span className={`font-semibold ${(inputs.budget - grandTotal) < 0 ? "text-destructive" : "text-success"}`}>{formatCurrency(inputs.budget - grandTotal)}</span></div>
+        )}
+        <div><span className="text-muted-foreground">Cost/meeting:</span> <span className="font-semibold">{o.expectedMeetingsPerMonth > 0 ? formatCurrency(grandTotal / o.expectedMeetingsPerMonth) : "N/A"}</span></div>
+      </div>
+    </Card>
   );
 }
 
@@ -239,84 +341,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
       </div>
 
       {/* Budget Breakdown */}
-      <Card>
-        <h3 className="section-title flex items-center gap-2"><DollarSign className="w-5 h-5 text-primary" /> Budget Breakdown</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left py-2 text-muted-foreground font-medium">Line Item</th>
-                <th className="text-right py-2 text-muted-foreground font-medium">Unit/Mo</th>
-                <th className="text-right py-2 text-muted-foreground font-medium">Qty</th>
-                <th className="text-right py-2 text-muted-foreground font-medium">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b border-border/50">
-                <td className="py-1.5 text-muted-foreground">Mailforge domains</td>
-                <td className="py-1.5 text-right">$1.17</td>
-                <td className="py-1.5 text-right">{o.domains}</td>
-                <td className="py-1.5 text-right font-medium">{formatCurrency(o.domains * 1.17)}</td>
-              </tr>
-              <tr className="border-b border-border/50">
-                <td className="py-1.5 text-muted-foreground">Mailforge mailboxes</td>
-                <td className="py-1.5 text-right">$3.00</td>
-                <td className="py-1.5 text-right">{o.mailboxes}</td>
-                <td className="py-1.5 text-right font-medium">{formatCurrency(o.mailboxes * 3.00)}</td>
-              </tr>
-              <tr className="border-b border-border/50">
-                <td className="py-1.5 text-muted-foreground">Warmforge warmup</td>
-                <td className="py-1.5 text-right">$3.00</td>
-                <td className="py-1.5 text-right">{o.mailboxes}</td>
-                <td className="py-1.5 text-right font-medium">{formatCurrency(o.mailboxes * 3.00)}</td>
-              </tr>
-              <tr className="border-b border-border/50">
-                <td className="py-1.5 text-muted-foreground">Salesforge ({o.salesforgePlan})</td>
-                <td className="py-1.5 text-right">{formatCurrency(o.salesforgeCost)}</td>
-                <td className="py-1.5 text-right">1</td>
-                <td className="py-1.5 text-right font-medium">{formatCurrency(o.salesforgeCost)}</td>
-              </tr>
-              {o.salesforgePlan === "Growth+" && (
-                <tr>
-                  <td colSpan={4} className="py-1 text-xs text-warning">⚠️ Volume exceeds Growth plan limits. Contact Salesforge for custom pricing.</td>
-                </tr>
-              )}
-              {[
-                { label: "Enrichment/list building", key: "enrichmentCost" as const },
-                { label: "Dialer (multichannel)", key: "dialerCost" as const },
-              ].map(row => (
-                <tr key={row.key} className="border-b border-border/50">
-                  <td className="py-1.5 text-muted-foreground">{row.label}</td>
-                  <td className="py-1.5 text-right">
-                    <div className="inline-flex items-center">
-                      <span className="text-xs text-muted-foreground mr-1">$</span>
-                      <input
-                        type="number"
-                        min={0}
-                        value={inputs[row.key]}
-                        onChange={e => onUpdateCosts(row.key, Number(e.target.value))}
-                        className="w-20 text-right text-sm bg-secondary rounded px-2 py-0.5 border border-border"
-                      />
-                    </div>
-                  </td>
-                  <td className="py-1.5 text-right">1</td>
-                  <td className="py-1.5 text-right font-medium">{formatCurrency(inputs[row.key])}</td>
-                </tr>
-              ))}
-              <tr className="font-semibold border-t-2 border-border">
-                <td className="py-2" colSpan={3}>Total</td>
-                <td className="py-2 text-right">{formatCurrency(o.totalCost)}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div className="mt-3 flex gap-6 text-sm">
-          {inputs.mode === "budget" && (
-            <div><span className="text-muted-foreground">Remaining budget:</span> <span className={`font-semibold ${o.remainingBudget < 0 ? "text-destructive" : "text-success"}`}>{formatCurrency(o.remainingBudget)}</span></div>
-          )}
-          <div><span className="text-muted-foreground">Cost/meeting:</span> <span className="font-semibold">{o.expectedMeetingsPerMonth > 0 ? formatCurrency(o.costPerMeeting) : "N/A"}</span></div>
-        </div>
-      </Card>
+      <BudgetBreakdown inputs={inputs} o={o} onUpdateCosts={onUpdateCosts} />
 
       {/* Market Size - hide in list mode */}
       {inputs.mode !== "list" && (
