@@ -204,7 +204,6 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       {/* Scenario Selector */}
       <div className="flex items-center justify-center gap-1">
-        <span className="text-xs text-muted-foreground mr-2">Scenario:</span>
         <div className="flex rounded-lg border border-border overflow-hidden text-sm">
           {(["conservative", "moderate", "optimistic"] as const).map(s => (
             <button
