@@ -375,7 +375,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
             <StatRow label="Companies in market (TAM)" value={formatNumber(o.companiesInMarket)} />
             <StatRow label="Contacts/company" value={String(o.targetContactsPerCompany)} />
             <StatRow label="Total addressable contacts" value={formatNumber(o.totalAddressableContacts)} />
-            <StatRow label="Findable emails (SAM)" value={formatNumber(o.findableEmails)} sub="~65% with verified emails" />
+            <StatRow label="Findable emails (SAM)" value={formatNumber(o.findableEmails)} sub="~45% with verified emails" />
           </Card>
 
           <Card>
