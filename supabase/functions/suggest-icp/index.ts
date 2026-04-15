@@ -24,29 +24,30 @@ serve(async (req) => {
           .replace(/<[^>]+>/g, " ")
           .replace(/\s+/g, " ")
           .trim()
-          .slice(0, 3000);
+          .slice(0, 5000);
         context += `Website content: ${text}\n`;
       } catch (e) {
         context += `Website URL provided but could not be fetched: ${websiteUrl}\n`;
       }
     }
 
-    const prompt = `You are an expert B2B sales strategist. Based on the following information about a company, suggest their ideal customer profile (ICP) for cold email outreach.
+    const prompt = `You are an expert B2B/B2C sales strategist. Based on the following information about a company, identify ALL distinct buyer segments for their products/services. Think carefully about whether they have both B2B and B2C opportunities.
+
+For each segment, provide:
+- A descriptive name (e.g., "B2B — Churches & Religious Institutions")
+- Whether it's B2B or B2C
+- The specific industry vertical (free text, be specific)
+- Target company size range
+- Geographic market
+- Specific job title keywords that would be decision-makers or buyers (e.g., ["Pastor", "Youth Minister", "Church Administrator"])
+- Seniority level of the target buyers
+- Estimated total addressable market (number of companies/organizations for B2B, or individuals for B2C)
+- Brief reasoning for why this segment makes sense
 
 Company information:
 ${context}
 
-Return a JSON object with these exact fields:
-{
-  "industry": one of ["Technology/Software", "Healthcare/Biotech", "Financial Services", "Manufacturing", "Professional Services", "Retail/E-commerce", "Real Estate/Property", "Education", "Construction", "Media/Entertainment", "Energy/Utilities", "Other/Multiple"],
-  "companySize": one of ["1-50", "51-500", "501-5000", "5000+"],
-  "geography": one of ["US only", "North America", "English-speaking markets", "Europe", "Global"],
-  "targetDepartment": one of ["Any/All departments", "Sales", "Marketing", "Finance/Accounting", "IT/Engineering", "Operations", "HR/People", "C-Suite only"],
-  "targetSeniority": one of ["C-Suite/Executive", "VP/SVP", "Director", "Manager", "Mixed/All levels"],
-  "reasoning": "Brief explanation of why these selections make sense for this business"
-}
-
-Only return valid JSON. Pick the single best option for each field.`;
+Return an array of buyer segments. Identify at least 1 and up to 4 segments. Be specific with title keywords — don't use generic department names, use actual job titles that would appear on LinkedIn.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -61,24 +62,40 @@ Only return valid JSON. Pick the single best option for each field.`;
           {
             type: "function",
             function: {
-              name: "suggest_icp",
-              description: "Suggest ideal customer profile fields",
+              name: "suggest_icp_segments",
+              description: "Return an array of buyer segments for the company",
               parameters: {
                 type: "object",
                 properties: {
-                  industry: { type: "string" },
-                  companySize: { type: "string" },
-                  geography: { type: "string" },
-                  targetDepartment: { type: "string" },
-                  targetSeniority: { type: "string" },
-                  reasoning: { type: "string" },
+                  segments: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        name: { type: "string", description: "Descriptive segment name" },
+                        type: { type: "string", enum: ["B2B", "B2C"] },
+                        industry: { type: "string", description: "Specific industry vertical" },
+                        companySize: { type: "string", enum: ["1-50", "51-500", "501-5000", "5000+"] },
+                        geography: { type: "string", enum: ["US only", "North America", "English-speaking markets", "Europe", "Global"] },
+                        titleKeywords: {
+                          type: "array",
+                          items: { type: "string" },
+                          description: "Specific job titles of target buyers"
+                        },
+                        seniority: { type: "string", enum: ["C-Suite/Executive", "VP/SVP", "Director", "Manager", "Mixed/All levels"] },
+                        estimatedTAM: { type: "number", description: "Estimated number of companies (B2B) or individuals (B2C) in this segment" },
+                        reasoning: { type: "string" },
+                      },
+                      required: ["name", "type", "industry", "companySize", "geography", "titleKeywords", "seniority", "estimatedTAM", "reasoning"],
+                    },
+                  },
                 },
-                required: ["industry", "companySize", "geography", "targetDepartment", "targetSeniority", "reasoning"],
+                required: ["segments"],
               },
             },
           },
         ],
-        tool_choice: { type: "function", function: { name: "suggest_icp" } },
+        tool_choice: { type: "function", function: { name: "suggest_icp_segments" } },
       }),
     });
 

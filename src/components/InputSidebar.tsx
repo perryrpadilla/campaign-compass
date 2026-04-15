@@ -1,12 +1,12 @@
 import { useState } from "react";
-import type { Inputs, PlanningMode } from "@/lib/types";
-import { DEFAULT_INPUTS } from "@/lib/types";
+import type { Inputs, PlanningMode, ICPSegment } from "@/lib/types";
+import { DEFAULT_INPUTS, DEFAULT_ICP_SEGMENT } from "@/lib/types";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, ChevronRight, Sparkles, Loader2, DollarSign, Target, TrendingUp, List } from "lucide-react";
+import { ChevronDown, ChevronRight, Sparkles, Loader2, DollarSign, Target, TrendingUp, List, X, Plus, RefreshCw, Pencil, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -66,15 +66,216 @@ function NumberField({ label, helper, value, onChange, min, max, prefix, suffix 
   );
 }
 
+function TagInput({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+  const [input, setInput] = useState("");
+
+  const addTag = () => {
+    const trimmed = input.trim();
+    if (trimmed && !tags.includes(trimmed)) {
+      onChange([...tags, trimmed]);
+      setInput("");
+    }
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap gap-1.5 mb-1.5">
+        {tags.map((tag, i) => (
+          <span key={i} className="inline-flex items-center gap-1 bg-sidebar-primary/15 text-sidebar-primary text-xs px-2 py-0.5 rounded-full">
+            {tag}
+            <button onClick={() => onChange(tags.filter((_, j) => j !== i))} className="hover:text-destructive">
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        ))}
+      </div>
+      <div className="flex gap-1">
+        <Input
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }}
+          placeholder="Add title keyword..."
+          className="bg-sidebar border-sidebar-border text-sidebar-foreground text-xs h-7"
+        />
+        <Button size="sm" variant="ghost" onClick={addTag} className="h-7 px-2">
+          <Plus className="w-3 h-3" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function SegmentCard({
+  segment,
+  isActive,
+  onSelect,
+  onUpdate,
+  onRemove,
+  canRemove,
+}: {
+  segment: ICPSegment;
+  isActive: boolean;
+  onSelect: () => void;
+  onUpdate: (seg: ICPSegment) => void;
+  onRemove: () => void;
+  canRemove: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+
+  return (
+    <div
+      className={`rounded-lg border p-3 cursor-pointer transition-all ${
+        isActive
+          ? "bg-sidebar-primary/10 border-sidebar-primary"
+          : "bg-sidebar-accent border-sidebar-border hover:border-sidebar-foreground/40"
+      }`}
+      onClick={() => !editing && onSelect()}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5 mb-1">
+            <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
+              segment.type === "B2B" ? "bg-primary/20 text-primary" : "bg-accent text-accent-foreground"
+            }`}>
+              {segment.type}
+            </span>
+            {isActive && <span className="text-[10px] text-sidebar-primary font-semibold">Active</span>}
+          </div>
+          {editing ? (
+            <Input
+              value={segment.name}
+              onChange={e => onUpdate({ ...segment, name: e.target.value })}
+              className="bg-sidebar border-sidebar-border text-sidebar-foreground text-xs h-7 mb-1"
+              onClick={e => e.stopPropagation()}
+            />
+          ) : (
+            <p className="text-xs font-semibold text-sidebar-foreground truncate">{segment.name}</p>
+          )}
+          <p className="text-[10px] text-sidebar-foreground/60 truncate">{segment.industry}</p>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={e => { e.stopPropagation(); setEditing(!editing); }}
+            className="p-1 rounded hover:bg-sidebar-border"
+          >
+            {editing ? <Check className="w-3 h-3 text-success" /> : <Pencil className="w-3 h-3 text-sidebar-foreground/50" />}
+          </button>
+          {canRemove && (
+            <button
+              onClick={e => { e.stopPropagation(); onRemove(); }}
+              className="p-1 rounded hover:bg-destructive/20"
+            >
+              <X className="w-3 h-3 text-sidebar-foreground/50 hover:text-destructive" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {editing && (
+        <div className="mt-2 space-y-2" onClick={e => e.stopPropagation()}>
+          <div>
+            <label className="text-[10px] text-sidebar-foreground/60 uppercase">Industry</label>
+            <Input
+              value={segment.industry}
+              onChange={e => onUpdate({ ...segment, industry: e.target.value })}
+              className="bg-sidebar border-sidebar-border text-sidebar-foreground text-xs h-7"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] text-sidebar-foreground/60 uppercase">Company Size</label>
+            <Select value={segment.companySize} onValueChange={v => onUpdate({ ...segment, companySize: v as any })}>
+              <SelectTrigger className="bg-sidebar border-sidebar-border text-sidebar-foreground text-xs h-7">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {["1-50", "51-500", "501-5000", "5000+"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="text-[10px] text-sidebar-foreground/60 uppercase">Geography</label>
+            <Select value={segment.geography} onValueChange={v => onUpdate({ ...segment, geography: v as any })}>
+              <SelectTrigger className="bg-sidebar border-sidebar-border text-sidebar-foreground text-xs h-7">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {["US only", "North America", "English-speaking markets", "Europe", "Global"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="text-[10px] text-sidebar-foreground/60 uppercase">Seniority</label>
+            <Select value={segment.seniority} onValueChange={v => onUpdate({ ...segment, seniority: v as any })}>
+              <SelectTrigger className="bg-sidebar border-sidebar-border text-sidebar-foreground text-xs h-7">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {["C-Suite/Executive", "VP/SVP", "Director", "Manager", "Mixed/All levels"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="text-[10px] text-sidebar-foreground/60 uppercase">Estimated TAM</label>
+            <Input
+              type="number"
+              value={segment.estimatedTAM}
+              onChange={e => onUpdate({ ...segment, estimatedTAM: Number(e.target.value) })}
+              className="bg-sidebar border-sidebar-border text-sidebar-foreground text-xs h-7"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] text-sidebar-foreground/60 uppercase">Title Keywords</label>
+            <TagInput tags={segment.titleKeywords} onChange={titleKeywords => onUpdate({ ...segment, titleKeywords })} />
+          </div>
+        </div>
+      )}
+
+      {!editing && segment.titleKeywords.length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-2">
+          {segment.titleKeywords.slice(0, 4).map((kw, i) => (
+            <span key={i} className="text-[10px] bg-sidebar-primary/10 text-sidebar-primary px-1.5 py-0.5 rounded-full">{kw}</span>
+          ))}
+          {segment.titleKeywords.length > 4 && (
+            <span className="text-[10px] text-sidebar-foreground/50">+{segment.titleKeywords.length - 4} more</span>
+          )}
+        </div>
+      )}
+
+      {!editing && segment.estimatedTAM > 0 && (
+        <p className="text-[10px] text-sidebar-foreground/50 mt-1">TAM: {segment.estimatedTAM.toLocaleString()} {segment.type === "B2B" ? "companies" : "individuals"}</p>
+      )}
+    </div>
+  );
+}
+
 export default function InputSidebar({ inputs, onChange }: Props) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [bizDescription, setBizDescription] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
-  const [aiReasoning, setAiReasoning] = useState("");
   const { toast } = useToast();
 
   const set = <K extends keyof Inputs>(key: K, value: Inputs[K]) => onChange({ ...inputs, [key]: value });
+
+  const updateSegment = (index: number, segment: ICPSegment) => {
+    const segs = [...inputs.icpSegments];
+    segs[index] = segment;
+    onChange({ ...inputs, icpSegments: segs });
+  };
+
+  const removeSegment = (index: number) => {
+    const segs = inputs.icpSegments.filter((_, i) => i !== index);
+    const activeIdx = inputs.activeSegmentIndex >= segs.length ? Math.max(0, segs.length - 1) : inputs.activeSegmentIndex;
+    onChange({ ...inputs, icpSegments: segs, activeSegmentIndex: activeIdx });
+  };
+
+  const addManualSegment = () => {
+    onChange({
+      ...inputs,
+      icpSegments: [...inputs.icpSegments, { ...DEFAULT_ICP_SEGMENT, name: `Segment ${inputs.icpSegments.length + 1}` }],
+      activeSegmentIndex: inputs.icpSegments.length,
+    });
+  };
 
   const handleAiSuggest = async () => {
     if (!websiteUrl && !bizDescription) {
@@ -82,27 +283,24 @@ export default function InputSidebar({ inputs, onChange }: Props) {
       return;
     }
     setAiLoading(true);
-    setAiReasoning("");
     try {
       const { data, error } = await supabase.functions.invoke("suggest-icp", {
         body: { websiteUrl, businessDescription: bizDescription },
       });
       if (error) throw error;
-      if (data) {
+      if (data?.segments && data.segments.length > 0) {
         onChange({
           ...inputs,
-          industry: data.industry || inputs.industry,
-          companySize: data.companySize || inputs.companySize,
-          geography: data.geography || inputs.geography,
-          department: data.targetDepartment || inputs.department,
-          seniority: data.targetSeniority || inputs.seniority,
+          icpSegments: data.segments,
+          activeSegmentIndex: 0,
         });
-        setAiReasoning(data.reasoning || "");
-        toast({ title: "ICP suggestions applied!" });
+        toast({ title: `${data.segments.length} ICP segment${data.segments.length > 1 ? "s" : ""} identified!` });
+      } else {
+        toast({ title: "No segments returned. Try a more detailed description.", variant: "destructive" });
       }
     } catch (e: any) {
       console.error(e);
-      toast({ title: "Could not analyze. Please fill in the ICP fields manually.", variant: "destructive" });
+      toast({ title: "Could not analyze. Try again or add segments manually.", variant: "destructive" });
     } finally {
       setAiLoading(false);
     }
@@ -215,18 +413,46 @@ export default function InputSidebar({ inputs, onChange }: Props) {
             size="sm"
             className="w-full bg-sidebar-primary text-sidebar-primary-foreground hover:opacity-90"
           >
-            {aiLoading ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Analyzing...</> : <><Sparkles className="w-3.5 h-3.5 mr-1.5" /> Suggest ICP</>}
+            {aiLoading ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Analyzing...</> : <><Sparkles className="w-3.5 h-3.5 mr-1.5" /> Analyze & Build ICP</>}
           </Button>
-          {aiReasoning && (
-            <p className="text-xs mt-2 text-sidebar-foreground/70 bg-sidebar rounded p-2">{aiReasoning}</p>
-          )}
         </div>
 
-        <SelectField label="Industry vertical" helper="Target companies' industry." value={inputs.industry} options={["Technology/Software", "Healthcare/Biotech", "Financial Services", "Manufacturing", "Professional Services", "Retail/E-commerce", "Real Estate/Property", "Education", "Construction", "Media/Entertainment", "Energy/Utilities", "Other/Multiple"]} onChange={v => set("industry", v as any)} />
-        <SelectField label="Company size (employees)" helper="Employee count range." value={inputs.companySize} options={["1-50", "51-500", "501-5000", "5000+"]} onChange={v => set("companySize", v as any)} />
-        <SelectField label="Geographic market" helper="Where are your target companies?" value={inputs.geography} options={["US only", "North America", "English-speaking markets", "Europe", "Global"]} onChange={v => set("geography", v as any)} />
-        <SelectField label="Target department" helper="Which department are you selling to?" value={inputs.department} options={["Any/All departments", "Sales", "Marketing", "Finance/Accounting", "IT/Engineering", "Operations", "HR/People", "C-Suite only"]} onChange={v => set("department", v as any)} />
-        <SelectField label="Target seniority" helper="Decision-maker level." value={inputs.seniority} options={["C-Suite/Executive", "VP/SVP", "Director", "Manager", "Mixed/All levels"]} onChange={v => set("seniority", v as any)} />
+        {/* Segment Cards */}
+        <div className="space-y-2 mb-3">
+          {inputs.icpSegments.map((seg, i) => (
+            <SegmentCard
+              key={i}
+              segment={seg}
+              isActive={i === inputs.activeSegmentIndex}
+              onSelect={() => onChange({ ...inputs, activeSegmentIndex: i })}
+              onUpdate={updated => updateSegment(i, updated)}
+              onRemove={() => removeSegment(i)}
+              canRemove={inputs.icpSegments.length > 1}
+            />
+          ))}
+        </div>
+
+        <div className="flex gap-2">
+          <Button
+            onClick={addManualSegment}
+            size="sm"
+            variant="outline"
+            className="flex-1 text-xs border-sidebar-border text-sidebar-foreground/70"
+          >
+            <Plus className="w-3 h-3 mr-1" /> Add Segment
+          </Button>
+          {inputs.icpSegments.length > 0 && inputs.icpSegments[0].name !== DEFAULT_ICP_SEGMENT.name && (
+            <Button
+              onClick={handleAiSuggest}
+              size="sm"
+              variant="outline"
+              disabled={aiLoading}
+              className="text-xs border-sidebar-border text-sidebar-foreground/70"
+            >
+              <RefreshCw className={`w-3 h-3 mr-1 ${aiLoading ? "animate-spin" : ""}`} /> Regenerate
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Section 3: Advanced */}

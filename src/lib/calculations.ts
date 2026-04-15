@@ -1,5 +1,6 @@
-import type { Inputs, Outputs, RiskTolerance } from "./types";
-import { companyCountTable, geographyMultiplier, contactsPerCompanyTable, departmentMultiplier } from "./lookupTables";
+import type { Inputs, Outputs, RiskTolerance, ICPSegment, CompanySize, Seniority, Geography } from "./types";
+import { DEFAULT_ICP_SEGMENT } from "./types";
+import { companyCountTable, geographyMultiplier, contactsPerCompanyTable } from "./lookupTables";
 
 const MAILBOXES_PER_DOMAIN = 3;
 const MAILFORGE_DOMAIN_COST = 1.17;
@@ -37,12 +38,47 @@ function getConversionRates(i: Inputs) {
   return { openRate, replyRate, positiveReplyRate, meetingBookedRate };
 }
 
-function getMarketSize(i: Inputs) {
-  const companiesUS = companyCountTable[i.industry][i.companySize];
-  const companiesInMarket = Math.round(companiesUS * geographyMultiplier[i.geography]);
-  const contactsPerCo = contactsPerCompanyTable[i.seniority][i.companySize];
-  const deptMult = departmentMultiplier[i.department];
-  const targetContactsPerCompany = Math.max(1, Math.round(contactsPerCo * deptMult));
+function getActiveSegment(i: Inputs): ICPSegment {
+  if (i.icpSegments.length === 0) return DEFAULT_ICP_SEGMENT;
+  return i.icpSegments[i.activeSegmentIndex] ?? i.icpSegments[0];
+}
+
+// Map a free-text industry to the closest lookup table key
+function mapIndustryToLookup(industry: string): keyof typeof companyCountTable {
+  const lower = industry.toLowerCase();
+  if (lower.includes("tech") || lower.includes("software") || lower.includes("saas")) return "Technology/Software";
+  if (lower.includes("health") || lower.includes("biotech") || lower.includes("medical") || lower.includes("pharma")) return "Healthcare/Biotech";
+  if (lower.includes("financ") || lower.includes("bank") || lower.includes("insur")) return "Financial Services";
+  if (lower.includes("manufactur")) return "Manufacturing";
+  if (lower.includes("professional") || lower.includes("consult") || lower.includes("legal") || lower.includes("account")) return "Professional Services";
+  if (lower.includes("retail") || lower.includes("e-commerce") || lower.includes("ecommerce") || lower.includes("shop")) return "Retail/E-commerce";
+  if (lower.includes("real estate") || lower.includes("property")) return "Real Estate/Property";
+  if (lower.includes("educat") || lower.includes("school") || lower.includes("universit") || lower.includes("church") || lower.includes("religio") || lower.includes("nonprofit")) return "Education";
+  if (lower.includes("construct") || lower.includes("building")) return "Construction";
+  if (lower.includes("media") || lower.includes("entertain") || lower.includes("gaming")) return "Media/Entertainment";
+  if (lower.includes("energy") || lower.includes("utilit") || lower.includes("oil") || lower.includes("gas")) return "Energy/Utilities";
+  return "Other/Multiple";
+}
+
+function getMarketSize(segment: ICPSegment) {
+  // If the AI provided a TAM estimate, use it directly
+  if (segment.estimatedTAM > 0) {
+    const companiesInMarket = segment.estimatedTAM;
+    // Estimate contacts per company based on title keywords count and seniority
+    const keywordDensity = Math.max(1, Math.min(segment.titleKeywords.length, 5));
+    const seniorityBase = contactsPerCompanyTable[segment.seniority]?.[segment.companySize] ?? 3;
+    const targetContactsPerCompany = Math.max(1, Math.round(seniorityBase * (keywordDensity / 3)));
+    const totalAddressableContacts = companiesInMarket * targetContactsPerCompany;
+    const findableEmails = Math.round(totalAddressableContacts * 0.65);
+    return { companiesInMarket, targetContactsPerCompany, totalAddressableContacts, findableEmails };
+  }
+
+  // Fallback to lookup tables
+  const industryKey = mapIndustryToLookup(segment.industry);
+  const companiesUS = companyCountTable[industryKey]?.[segment.companySize] ?? 10000;
+  const companiesInMarket = Math.round(companiesUS * (geographyMultiplier[segment.geography] ?? 1));
+  const contactsPerCo = contactsPerCompanyTable[segment.seniority]?.[segment.companySize] ?? 3;
+  const targetContactsPerCompany = Math.max(1, Math.round(contactsPerCo));
   const totalAddressableContacts = companiesInMarket * targetContactsPerCompany;
   const findableEmails = Math.round(totalAddressableContacts * 0.65);
   return { companiesInMarket, targetContactsPerCompany, totalAddressableContacts, findableEmails };
@@ -59,7 +95,6 @@ function getSalesforgePlan(monthlyEmailVolume: number, activeContacts: number): 
   if (monthlyEmailVolume <= 50000 && activeContacts <= 10000) {
     return { plan: "Growth", cost: 80 };
   }
-  // Above Growth: base $80 + rough overage estimate
   return { plan: "Growth+", cost: 80 };
 }
 
@@ -108,6 +143,7 @@ function buildOutputs(
   const costPerMeeting = expectedMeetingsPerMonth > 0 ? totalCost / expectedMeetingsPerMonth : 0;
 
   const sustainability = computeSustainability(newContactsPerMonth, market.findableEmails);
+  const activeSegment = getActiveSegment(i);
 
   return {
     risk, emailsPerMailboxPerDay: epd, domains, mailboxes, dailySendCapacity, monthlyEmailVolume,
@@ -117,11 +153,11 @@ function buildOutputs(
     infrastructureCost, salesforgePlan: salesforge.plan, salesforgeCost: salesforge.cost,
     totalCost, remainingBudget, costPerMeeting,
     ...market, ...sustainability,
+    activeSegment,
     ...extras,
   };
 }
 
-// Reverse funnel: from meeting goal to infrastructure
 function reverseFromMeetings(meetingGoal: number, rates: ReturnType<typeof getConversionRates>, epd: number, i: Inputs) {
   const positiveRepliesNeeded = Math.ceil(meetingGoal / rates.meetingBookedRate);
   const totalRepliesNeeded = Math.ceil(positiveRepliesNeeded / rates.positiveReplyRate);
@@ -130,7 +166,6 @@ function reverseFromMeetings(meetingGoal: number, rates: ReturnType<typeof getCo
   const emailsPerDayNeeded = Math.ceil(emailsPerWeek / SEND_DAYS_PER_WEEK);
   const mailboxesNeeded = Math.max(1, Math.ceil(emailsPerDayNeeded / epd));
   const domainsNeeded = Math.max(1, Math.ceil(mailboxesNeeded / MAILBOXES_PER_DOMAIN));
-  // Recalculate actual mailboxes to be consistent
   const actualMailboxes = domainsNeeded * MAILBOXES_PER_DOMAIN;
   const actualDailyCapacity = actualMailboxes * epd;
   const actualMonthlyVolume = Math.round(actualDailyCapacity * SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH);
@@ -141,7 +176,8 @@ export function calculate(i: Inputs): Outputs {
   const risk = getRisk(i);
   const epd = emailsPerDay[risk];
   const rates = getConversionRates(i);
-  const market = getMarketSize(i);
+  const segment = getActiveSegment(i);
+  const market = getMarketSize(segment);
 
   if (i.mode === "budget") {
     const domains = Math.max(1, Math.floor(i.budget / COST_PER_DOMAIN_UNIT));
