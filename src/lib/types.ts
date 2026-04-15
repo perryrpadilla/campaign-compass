@@ -11,6 +11,18 @@ export type Seniority = "C-Suite/Executive" | "VP/SVP" | "Director" | "Manager" 
 export type RiskTolerance = "Conservative" | "Moderate" | "Aggressive";
 export type PlanningMode = "budget" | "meetings" | "revenue" | "list";
 
+export interface ICPSegment {
+  name: string;
+  type: "B2B" | "B2C";
+  industry: string;
+  companySize: CompanySize;
+  geography: Geography;
+  titleKeywords: string[];
+  seniority: Seniority;
+  estimatedTAM: number;
+  reasoning: string;
+}
+
 export interface Inputs {
   mode: PlanningMode;
   budget: number;
@@ -19,11 +31,8 @@ export interface Inputs {
   clientCount: ClientCount;
   pmf: PMFStatus;
   messaging: MessagingStrength;
-  industry: Industry;
-  companySize: CompanySize;
-  geography: Geography;
-  department: Department;
-  seniority: Seniority;
+  icpSegments: ICPSegment[];
+  activeSegmentIndex: number;
   attritionRate: number;
   sequenceSteps: number;
   enrichmentCost: number;
@@ -36,6 +45,18 @@ export interface Inputs {
   totalContacts: number;
   campaignDuration: number;
 }
+
+export const DEFAULT_ICP_SEGMENT: ICPSegment = {
+  name: "Default Segment",
+  type: "B2B",
+  industry: "Technology/Software",
+  companySize: "51-500",
+  geography: "US only",
+  titleKeywords: ["Director", "VP", "Head of"],
+  seniority: "Director",
+  estimatedTAM: 0,
+  reasoning: "",
+};
 
 export interface Outputs {
   risk: RiskTolerance;
@@ -80,6 +101,8 @@ export interface Outputs {
   contactsPerWeek?: number;
   totalMeetingsOverCampaign?: number;
   campaignDuration?: number;
+  // Active segment info
+  activeSegment?: ICPSegment;
 }
 
 export const DEFAULT_INPUTS: Inputs = {
@@ -90,11 +113,8 @@ export const DEFAULT_INPUTS: Inputs = {
   clientCount: "1-10",
   pmf: "Not sure",
   messaging: "Not sure",
-  industry: "Technology/Software",
-  companySize: "51-500",
-  geography: "US only",
-  department: "Sales",
-  seniority: "Director",
+  icpSegments: [DEFAULT_ICP_SEGMENT],
+  activeSegmentIndex: 0,
   attritionRate: 8,
   sequenceSteps: 5,
   enrichmentCost: 0,

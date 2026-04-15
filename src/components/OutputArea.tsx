@@ -348,6 +348,24 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card>
             <h3 className="section-title flex items-center gap-2"><Globe className="w-5 h-5 text-primary" /> Market Size (TAM/SAM)</h3>
+            {o.activeSegment && (
+              <div className="mb-3 rounded-lg p-2 bg-primary/5 border border-primary/10">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                    o.activeSegment.type === "B2B" ? "bg-primary/20 text-primary" : "bg-accent text-accent-foreground"
+                  }`}>{o.activeSegment.type}</span>
+                  <span className="text-xs font-semibold text-foreground">{o.activeSegment.name}</span>
+                </div>
+                {o.activeSegment.titleKeywords.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {o.activeSegment.titleKeywords.map((kw, i) => (
+                      <span key={i} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full">{kw}</span>
+                    ))}
+                  </div>
+                )}
+                <p className="text-[10px] text-muted-foreground mt-1">{o.activeSegment.industry} · {o.activeSegment.companySize} employees · {o.activeSegment.geography}</p>
+              </div>
+            )}
             <StatRow label="Companies in market (TAM)" value={formatNumber(o.companiesInMarket)} />
             <StatRow label="Contacts/company" value={String(o.targetContactsPerCompany)} />
             <StatRow label="Total addressable contacts" value={formatNumber(o.totalAddressableContacts)} />
