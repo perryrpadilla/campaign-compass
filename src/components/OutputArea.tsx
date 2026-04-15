@@ -38,13 +38,13 @@ function RateRow({ label, adjusted, base }: { label: string; adjusted: number; b
   );
 }
 
-function HeroMetric({ inputs, o }: { inputs: Inputs; o: Outputs }) {
+function HeroMetric({ inputs, o, meetings, meetingsPerWeek }: { inputs: Inputs; o: Outputs; meetings: number; meetingsPerWeek: number }) {
   if (inputs.mode === "budget") {
     return (
       <div className="metric-card-hero text-center animate-pulse-glow">
         <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings Per Month</p>
-        <p className="text-6xl font-extrabold">{o.expectedMeetingsPerMonth}</p>
-        <p className="text-lg opacity-80 mt-1">{o.meetingsPerWeek.toFixed(1)} per week</p>
+        <p className="text-6xl font-extrabold">{meetings}</p>
+        <p className="text-lg opacity-80 mt-1">{meetingsPerWeek.toFixed(1)} per week</p>
       </div>
     );
   }
