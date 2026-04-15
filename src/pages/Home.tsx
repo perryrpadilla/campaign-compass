@@ -304,6 +304,7 @@ export default function Home() {
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [bizDescription, setBizDescription] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
+  const [icpGenerated, setIcpGenerated] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
