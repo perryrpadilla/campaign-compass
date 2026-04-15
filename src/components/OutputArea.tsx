@@ -269,18 +269,34 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
       <Card>
         <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Projected Monthly Funnel</h3>
         <div className="space-y-1">
-          {[
-            { label: "Emails sent", value: formatNumber(o.monthlyEmailVolume), w: "100%" },
-            { label: "Opens", value: formatNumber(Math.round(o.monthlyEmailVolume * activeScenario.openRate)), w: `${Math.min(100, activeScenario.openRate * 100)}%` },
-            { label: "Replies", value: formatNumber(Math.round(o.monthlyEmailVolume * activeScenario.replyRate)), w: `${Math.max(5, activeScenario.replyRate * 100 * 3)}%` },
-            { label: "Positive replies", value: (o.monthlyEmailVolume * activeScenario.replyRate * activeScenario.positiveRate).toFixed(1), w: `${Math.max(3, activeScenario.positiveRate * 100)}%` },
-            { label: "Meetings booked", value: String(activeScenario.meetings), w: `${Math.max(2, activeScenario.meetingRate * 10)}%` },
-          ].map((step, i) => (
-            <div key={i} className="funnel-step bg-primary/5" style={{ width: step.w, minWidth: "200px" }}>
-              <span className="text-sm text-foreground">{step.label}</span>
-              <span className="text-sm font-bold text-primary">{step.value}</span>
-            </div>
-          ))}
+          {(() => {
+            const emails = o.monthlyEmailVolume;
+            const opens = Math.round(emails * activeScenario.openRate);
+            const replies = Math.round(emails * activeScenario.replyRate);
+            const positiveReplies = emails * activeScenario.replyRate * activeScenario.positiveRate;
+            const meetings = activeScenario.meetings;
+
+            const steps = [
+              { label: "Emails sent", num: emails, value: formatNumber(emails) },
+              { label: "Opens", num: opens, value: formatNumber(opens) },
+              { label: "Replies", num: replies, value: formatNumber(replies) },
+              { label: "Positive replies", num: positiveReplies, value: positiveReplies.toFixed(1) },
+              { label: "Meetings booked", num: meetings, value: String(meetings) },
+            ];
+
+            // Use log scale relative to max so bars are visually distinct
+            const maxLog = Math.log10(Math.max(emails, 1));
+            return steps.map((step, i) => {
+              const pct = maxLog > 0 ? (Math.log10(Math.max(step.num, 1)) / maxLog) * 100 : 100;
+              const width = Math.max(20, pct); // 20% minimum so labels fit
+              return (
+                <div key={i} className="funnel-step bg-primary/5" style={{ width: `${width}%` }}>
+                  <span className="text-sm text-foreground">{step.label}</span>
+                  <span className="text-sm font-bold text-primary">{step.value}</span>
+                </div>
+              );
+            });
+          })()}
         </div>
       </Card>
 
