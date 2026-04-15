@@ -272,7 +272,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
               </tr>
               <tr className="border-b border-border/50">
                 <td className="py-1.5 text-muted-foreground">Salesforge ({o.salesforgePlan})</td>
-                <td className="py-1.5 text-right">—</td>
+                <td className="py-1.5 text-right">{formatCurrency(o.salesforgeCost)}</td>
                 <td className="py-1.5 text-right">1</td>
                 <td className="py-1.5 text-right font-medium">{formatCurrency(o.salesforgeCost)}</td>
               </tr>
