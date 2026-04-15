@@ -447,9 +447,9 @@ export default function InputSidebar({ inputs, onChange }: Props) {
               size="sm"
               variant="outline"
               disabled={aiLoading}
-              className="text-xs border-sidebar-border text-sidebar-foreground/70"
+              className="text-xs border-sidebar-border text-sidebar"
             >
-              <RefreshCw className={`w-3 h-3 mr-1 text-secondary-foreground ${aiLoading ? "animate-spin" : ""}`} /> Regenerate
+              <RefreshCw className={`w-3 h-3 mr-1 ${aiLoading ? "animate-spin" : ""}`} /> Regenerate
             </Button>
           )}
         </div>
