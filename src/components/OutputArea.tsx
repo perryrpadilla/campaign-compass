@@ -38,13 +38,13 @@ function RateRow({ label, adjusted, base }: { label: string; adjusted: number; b
   );
 }
 
-function HeroMetric({ inputs, o }: { inputs: Inputs; o: Outputs }) {
+function HeroMetric({ inputs, o, meetings, meetingsPerWeek }: { inputs: Inputs; o: Outputs; meetings: number; meetingsPerWeek: number }) {
   if (inputs.mode === "budget") {
     return (
       <div className="metric-card-hero text-center animate-pulse-glow">
         <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings Per Month</p>
-        <p className="text-6xl font-extrabold">{o.expectedMeetingsPerMonth}</p>
-        <p className="text-lg opacity-80 mt-1">{o.meetingsPerWeek.toFixed(1)} per week</p>
+        <p className="text-6xl font-extrabold">{meetings}</p>
+        <p className="text-lg opacity-80 mt-1">{meetingsPerWeek.toFixed(1)} per week</p>
       </div>
     );
   }
@@ -200,6 +200,8 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
   const showWarning = o.sustainabilityAssessment.startsWith("Unsustainable") || o.sustainabilityAssessment.startsWith("Caution");
   const isDanger = o.sustainabilityAssessment.startsWith("Unsustainable");
 
+  const [selectedScenario, setSelectedScenario] = useState<"conservative" | "moderate" | "optimistic">("moderate");
+  const activeScenario = scenarios[selectedScenario];
   const [refOpen, setRefOpen] = useState(false);
 
   return (
@@ -218,7 +220,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
       )}
 
       {/* Hero Metric */}
-      <HeroMetric inputs={inputs} o={o} />
+      <HeroMetric inputs={inputs} o={o} meetings={activeScenario.meetings} meetingsPerWeek={activeScenario.meetings / 4.33} />
 
       {/* Revenue Mode: Chain Summary */}
       {inputs.mode === "revenue" && o.dealsNeeded != null && (
@@ -272,14 +274,27 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
 
       {/* Scenario Comparison */}
       <Card>
-        <h3 className="section-title">Scenario Comparison</h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="section-title mb-0">Scenario Comparison</h3>
+          <div className="flex rounded-lg border border-border overflow-hidden text-xs">
+            {(["conservative", "moderate", "optimistic"] as const).map(s => (
+              <button
+                key={s}
+                onClick={() => setSelectedScenario(s)}
+                className={`px-3 py-1.5 capitalize transition-colors ${selectedScenario === s ? "bg-primary text-primary-foreground font-semibold" : "bg-secondary text-muted-foreground hover:bg-accent"}`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border">
                 <th className="text-left py-2 text-muted-foreground font-medium">Metric</th>
                 <th className="text-center py-2 text-muted-foreground font-medium">Conservative</th>
-                <th className="text-center py-2 font-semibold text-primary">Moderate</th>
+                <th className="text-center py-2 text-muted-foreground font-medium">Moderate</th>
                 <th className="text-center py-2 text-muted-foreground font-medium">Optimistic</th>
               </tr>
             </thead>
@@ -292,9 +307,11 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
               ].map(row => (
                 <tr key={row.key} className="border-b border-border/50">
                   <td className="py-1.5 text-muted-foreground">{row.label}</td>
-                  <td className="py-1.5 text-center">{formatPercent(scenarios.conservative[row.key])}</td>
-                  <td className="py-1.5 text-center font-semibold text-primary">{formatPercent(scenarios.moderate[row.key])}</td>
-                  <td className="py-1.5 text-center">{formatPercent(scenarios.optimistic[row.key])}</td>
+                  {(["conservative", "moderate", "optimistic"] as const).map(s => (
+                    <td key={s} className={`py-1.5 text-center ${selectedScenario === s ? "font-semibold text-primary" : ""}`}>
+                      {formatPercent(scenarios[s][row.key])}
+                    </td>
+                  ))}
                 </tr>
               ))}
               <tr className="border-b border-border/50">
@@ -303,9 +320,11 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
               </tr>
               <tr className="font-semibold">
                 <td className="py-2">Meetings/month</td>
-                <td className="py-2 text-center">{scenarios.conservative.meetings}</td>
-                <td className="py-2 text-center text-primary">{scenarios.moderate.meetings}</td>
-                <td className="py-2 text-center">{scenarios.optimistic.meetings}</td>
+                {(["conservative", "moderate", "optimistic"] as const).map(s => (
+                  <td key={s} className={`py-2 text-center ${selectedScenario === s ? "text-primary" : ""}`}>
+                    {scenarios[s].meetings}
+                  </td>
+                ))}
               </tr>
             </tbody>
           </table>
