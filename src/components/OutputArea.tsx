@@ -38,6 +38,49 @@ function RateRow({ label, adjusted, base }: { label: string; adjusted: number; b
   );
 }
 
+function HeroMetric({ inputs, o }: { inputs: Inputs; o: Outputs }) {
+  if (inputs.mode === "budget") {
+    return (
+      <div className="metric-card-hero text-center animate-pulse-glow">
+        <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings Per Month</p>
+        <p className="text-6xl font-extrabold">{o.expectedMeetingsPerMonth}</p>
+        <p className="text-lg opacity-80 mt-1">{o.meetingsPerWeek.toFixed(1)} per week</p>
+      </div>
+    );
+  }
+
+  if (inputs.mode === "meetings") {
+    return (
+      <div className="metric-card-hero text-center animate-pulse-glow">
+        <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Estimated Monthly Cost</p>
+        <p className="text-6xl font-extrabold">{formatCurrency(o.infrastructureCost)}</p>
+        <p className="text-lg opacity-80 mt-1">to book {inputs.meetingGoal} meetings/month</p>
+      </div>
+    );
+  }
+
+  if (inputs.mode === "revenue") {
+    return (
+      <div className="metric-card-hero text-center animate-pulse-glow">
+        <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Meetings Needed Per Month</p>
+        <p className="text-6xl font-extrabold">{o.meetingsPerMonthNeeded ?? 0}</p>
+        <div className="flex items-center justify-center gap-4 mt-2 text-lg opacity-80">
+          <span>Cost: {formatCurrency(o.infrastructureCost)}/mo</span>
+        </div>
+      </div>
+    );
+  }
+
+  // List mode
+  return (
+    <div className="metric-card-hero text-center animate-pulse-glow">
+      <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings Over Campaign</p>
+      <p className="text-6xl font-extrabold">{o.totalMeetingsOverCampaign ?? 0}</p>
+      <p className="text-lg opacity-80 mt-1">{o.expectedMeetingsPerMonth} meetings/month × {inputs.campaignDuration} months</p>
+    </div>
+  );
+}
+
 export default function OutputArea({ inputs, onUpdateCosts }: Props) {
   const o = useMemo(() => calculate(inputs), [inputs]);
   const scenarios = useMemo(() => ({
@@ -54,7 +97,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       {/* Sustainability Warning */}
-      {showWarning && (
+      {showWarning && inputs.mode !== "list" && (
         <div className={isDanger ? "danger-banner" : "warning-banner"}>
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 flex-shrink-0" />
@@ -67,11 +110,38 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
       )}
 
       {/* Hero Metric */}
-      <div className="metric-card-hero text-center animate-pulse-glow">
-        <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings Per Month</p>
-        <p className="text-6xl font-extrabold">{o.expectedMeetingsPerMonth}</p>
-        <p className="text-lg opacity-80 mt-1">{o.meetingsPerWeek.toFixed(1)} per week</p>
-      </div>
+      <HeroMetric inputs={inputs} o={o} />
+
+      {/* Revenue Mode: Chain Summary */}
+      {inputs.mode === "revenue" && o.dealsNeeded != null && (
+        <Card>
+          <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Revenue → Meetings Chain</h3>
+          <StatRow label="Annual revenue target" value={formatCurrency(inputs.revenueTarget)} />
+          <StatRow label="Average deal size" value={formatCurrency(inputs.averageDealSize)} />
+          <StatRow label="Close rate" value={formatPercent(inputs.closeRate / 100)} />
+          <StatRow label="Deals needed this year" value={String(o.dealsNeeded)} />
+          <StatRow label="Meetings needed this year" value={String(o.meetingsNeededYear)} />
+          <StatRow label="Meetings needed per month" value={String(o.meetingsPerMonthNeeded)} />
+          <StatRow label="Revenue per meeting" value={formatCurrency(o.revenuePerMeeting ?? 0)} />
+          <StatRow label="Pipeline value needed" value={formatCurrency(o.pipelineValueNeeded ?? 0)} />
+        </Card>
+      )}
+
+      {/* List Mode: Campaign Timeline */}
+      {inputs.mode === "list" && o.contactsPerMonth != null && (
+        <Card>
+          <h3 className="section-title flex items-center gap-2"><CalendarDays className="w-5 h-5 text-primary" /> Campaign Timeline</h3>
+          <StatRow label="Total contacts" value={formatNumber(inputs.totalContacts)} />
+          <StatRow label="Campaign duration" value={`${inputs.campaignDuration} months`} />
+          <StatRow label="Contacts per month" value={formatNumber(o.contactsPerMonth)} sub="sustainable pacing" />
+          <StatRow label="Contacts per week" value={formatNumber(o.contactsPerWeek ?? 0)} sub="weekly batch size" />
+          <StatRow label="Expected meetings/month" value={String(o.expectedMeetingsPerMonth)} />
+          <StatRow label="Total meetings over campaign" value={String(o.totalMeetingsOverCampaign)} />
+          <div className="mt-3 rounded-lg p-3 text-sm font-medium bg-primary/10 text-primary">
+            Your list of {formatNumber(inputs.totalContacts)} contacts at this pace will last {inputs.campaignDuration} months and produce approximately {o.totalMeetingsOverCampaign} meetings.
+          </div>
+        </Card>
+      )}
 
       {/* Funnel */}
       <Card>
@@ -231,34 +301,38 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
           </table>
         </div>
         <div className="mt-3 flex gap-6 text-sm">
-          <div><span className="text-muted-foreground">Remaining budget:</span> <span className={`font-semibold ${o.remainingBudget < 0 ? "text-destructive" : "text-success"}`}>{formatCurrency(o.remainingBudget)}</span></div>
+          {inputs.mode === "budget" && (
+            <div><span className="text-muted-foreground">Remaining budget:</span> <span className={`font-semibold ${o.remainingBudget < 0 ? "text-destructive" : "text-success"}`}>{formatCurrency(o.remainingBudget)}</span></div>
+          )}
           <div><span className="text-muted-foreground">Cost/meeting:</span> <span className="font-semibold">{o.expectedMeetingsPerMonth > 0 ? formatCurrency(o.costPerMeeting) : "N/A"}</span></div>
         </div>
       </Card>
 
-      {/* Market Size */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
-          <h3 className="section-title flex items-center gap-2"><Globe className="w-5 h-5 text-primary" /> Market Size (TAM/SAM)</h3>
-          <StatRow label="Companies in market (TAM)" value={formatNumber(o.companiesInMarket)} />
-          <StatRow label="Contacts/company" value={String(o.targetContactsPerCompany)} />
-          <StatRow label="Total addressable contacts" value={formatNumber(o.totalAddressableContacts)} />
-          <StatRow label="Findable emails (SAM)" value={formatNumber(o.findableEmails)} sub="~65% with verified emails" />
-        </Card>
+      {/* Market Size - hide in list mode */}
+      {inputs.mode !== "list" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card>
+            <h3 className="section-title flex items-center gap-2"><Globe className="w-5 h-5 text-primary" /> Market Size (TAM/SAM)</h3>
+            <StatRow label="Companies in market (TAM)" value={formatNumber(o.companiesInMarket)} />
+            <StatRow label="Contacts/company" value={String(o.targetContactsPerCompany)} />
+            <StatRow label="Total addressable contacts" value={formatNumber(o.totalAddressableContacts)} />
+            <StatRow label="Findable emails (SAM)" value={formatNumber(o.findableEmails)} sub="~65% with verified emails" />
+          </Card>
 
-        <Card>
-          <h3 className="section-title flex items-center gap-2"><Clock className="w-5 h-5 text-primary" /> List Sustainability</h3>
-          <StatRow label="Monthly burn rate" value={formatNumber(o.newContactsPerMonth)} sub="contacts/month" />
-          <StatRow label="Months of runway" value={o.monthsOfRunway === Infinity ? "∞" : o.monthsOfRunway.toFixed(1)} />
-          <StatRow label="Recommended max/month" value={formatNumber(o.recommendedMaxPerMonth)} sub="for 12-month runway" />
-          <div className={`mt-3 rounded-lg p-3 text-sm font-medium ${isDanger ? "bg-destructive/10 text-destructive" : showWarning ? "bg-warning/10 text-warning" : "bg-success/10 text-success"}`}>
-            {o.sustainabilityAssessment}
-          </div>
-          {!showWarning && o.volumeAlignment && (
-            <p className="text-xs text-success mt-2">{o.volumeAlignment}</p>
-          )}
-        </Card>
-      </div>
+          <Card>
+            <h3 className="section-title flex items-center gap-2"><Clock className="w-5 h-5 text-primary" /> List Sustainability</h3>
+            <StatRow label="Monthly burn rate" value={formatNumber(o.newContactsPerMonth)} sub="contacts/month" />
+            <StatRow label="Months of runway" value={o.monthsOfRunway === Infinity ? "∞" : o.monthsOfRunway.toFixed(1)} />
+            <StatRow label="Recommended max/month" value={formatNumber(o.recommendedMaxPerMonth)} sub="for 12-month runway" />
+            <div className={`mt-3 rounded-lg p-3 text-sm font-medium ${isDanger ? "bg-destructive/10 text-destructive" : showWarning ? "bg-warning/10 text-warning" : "bg-success/10 text-success"}`}>
+              {o.sustainabilityAssessment}
+            </div>
+            {!showWarning && o.volumeAlignment && (
+              <p className="text-xs text-success mt-2">{o.volumeAlignment}</p>
+            )}
+          </Card>
+        </div>
+      )}
 
       {/* Reference Content */}
       <Card>
