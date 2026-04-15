@@ -478,6 +478,7 @@ export default function Home() {
                 <Sparkles className="w-4 h-4 text-primary" />
                 <span className="text-sm font-semibold text-primary">AI-Powered ICP Builder</span>
               </div>
+              <p className="text-xs text-muted-foreground mb-4">Provide your website URL <strong>and/or</strong> a business description — either one or both.</p>
               <Field label="Website URL" helper="Paste your company website for analysis.">
                 <Input placeholder="https://yourcompany.com" value={websiteUrl} onChange={e => setWebsiteUrl(e.target.value)}
                   className="bg-background border-border text-foreground" />
@@ -487,32 +488,43 @@ export default function Home() {
                   value={bizDescription} onChange={e => setBizDescription(e.target.value)} rows={3}
                   className="bg-background border-border text-foreground" />
               </Field>
-              <Button onClick={handleAiSuggest} disabled={aiLoading} className="w-full">
+              <Button onClick={handleAiSuggest} disabled={aiLoading || (!websiteUrl.trim() && !bizDescription.trim())} className="w-full">
                 {aiLoading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Analyzing...</> : <><Sparkles className="w-4 h-4 mr-2" /> Analyze & Build ICP</>}
               </Button>
             </div>
 
-            {/* Segments */}
-            <div className="space-y-3 mb-4">
-              {form.icpSegments.map((seg, i) => (
-                <SegmentCard key={i} segment={seg} isActive={i === form.activeSegmentIndex}
-                  onSelect={() => setForm(prev => ({ ...prev, activeSegmentIndex: i }))}
-                  onUpdate={updated => updateSegment(i, updated)}
-                  onRemove={() => removeSegment(i)}
-                  canRemove={form.icpSegments.length > 1} />
-              ))}
-            </div>
+            {/* Segments — only show after AI analysis or manual add */}
+            {icpGenerated && (
+              <>
+                <div className="space-y-3 mb-4">
+                  {form.icpSegments.map((seg, i) => (
+                    <SegmentCard key={i} segment={seg} isActive={i === form.activeSegmentIndex}
+                      onSelect={() => setForm(prev => ({ ...prev, activeSegmentIndex: i }))}
+                      onUpdate={updated => updateSegment(i, updated)}
+                      onRemove={() => removeSegment(i)}
+                      canRemove={form.icpSegments.length > 1} />
+                  ))}
+                </div>
 
-            <div className="flex gap-2">
-              <Button onClick={addManualSegment} variant="outline" className="flex-1">
-                <Plus className="w-4 h-4 mr-1" /> Add Segment
-              </Button>
-              {form.icpSegments.length > 0 && form.icpSegments[0].name && form.icpSegments[0].name !== DEFAULT_ICP_SEGMENT.name && (
-                <Button onClick={handleAiSuggest} variant="outline" disabled={aiLoading}>
-                  <RefreshCw className={`w-4 h-4 mr-1 ${aiLoading ? "animate-spin" : ""}`} /> Regenerate
-                </Button>
-              )}
-            </div>
+                <div className="flex gap-2">
+                  <Button onClick={addManualSegment} variant="outline" className="flex-1">
+                    <Plus className="w-4 h-4 mr-1" /> Add Segment
+                  </Button>
+                  <Button onClick={handleAiSuggest} variant="outline" disabled={aiLoading}>
+                    <RefreshCw className={`w-4 h-4 mr-1 ${aiLoading ? "animate-spin" : ""}`} /> Regenerate
+                  </Button>
+                </div>
+              </>
+            )}
+
+            {!icpGenerated && (
+              <p className="text-center text-sm text-muted-foreground py-4">
+                Use the AI builder above or{" "}
+                <button onClick={() => { setIcpGenerated(true); }} className="text-primary underline underline-offset-2 hover:text-primary/80">
+                  add segments manually
+                </button>
+              </p>
+            )}
           </Section>
         )}
 
