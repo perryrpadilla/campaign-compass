@@ -61,26 +61,14 @@ function mapIndustryToLookup(industry: string): keyof typeof companyCountTable {
 }
 
 function getMarketSize(segment: ICPSegment) {
-  // If the AI provided a TAM estimate, use it directly
-  if (segment.estimatedTAM > 0) {
-    const companiesInMarket = segment.estimatedTAM;
-    // Estimate contacts per company based on title keywords count and seniority
-    const keywordDensity = Math.max(1, Math.min(segment.titleKeywords.length, 5));
-    const seniorityBase = contactsPerCompanyTable[segment.seniority]?.[segment.companySize] ?? 3;
-    const targetContactsPerCompany = Math.max(1, Math.round(seniorityBase * (keywordDensity / 3)));
-    const totalAddressableContacts = companiesInMarket * targetContactsPerCompany;
-    const findableEmails = Math.round(totalAddressableContacts * 0.65);
-    return { companiesInMarket, targetContactsPerCompany, totalAddressableContacts, findableEmails };
-  }
-
-  // Fallback to lookup tables
+  // Always use lookup tables for deterministic, reproducible TAM
   const industryKey = mapIndustryToLookup(segment.industry);
   const companiesUS = companyCountTable[industryKey]?.[segment.companySize] ?? 10000;
   const companiesInMarket = Math.round(companiesUS * (geographyMultiplier[segment.geography] ?? 1));
-  const contactsPerCo = contactsPerCompanyTable[segment.seniority]?.[segment.companySize] ?? 3;
+  const contactsPerCo = contactsPerCompanyTable[segment.seniority]?.[segment.companySize] ?? 1;
   const targetContactsPerCompany = Math.max(1, Math.round(contactsPerCo));
   const totalAddressableContacts = companiesInMarket * targetContactsPerCompany;
-  const findableEmails = Math.round(totalAddressableContacts * 0.65);
+  const findableEmails = Math.round(totalAddressableContacts * 0.45);
   return { companiesInMarket, targetContactsPerCompany, totalAddressableContacts, findableEmails };
 }
 

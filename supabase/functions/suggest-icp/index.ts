@@ -41,7 +41,7 @@ For each segment, provide:
 - Geographic market
 - Specific job title keywords that would be decision-makers or buyers (e.g., ["Pastor", "Youth Minister", "Church Administrator"])
 - Seniority level of the target buyers
-- Estimated total addressable market (number of companies/organizations for B2B, or individuals for B2C)
+- The closest matching industry category from this list: Technology/Software, Healthcare/Biotech, Financial Services, Manufacturing, Professional Services, Retail/E-commerce, Real Estate/Property, Education, Construction, Media/Entertainment, Energy/Utilities, Other/Multiple
 - Brief reasoning for why this segment makes sense
 
 Company information:
@@ -83,10 +83,14 @@ Return an array of buyer segments. Identify at least 1 and up to 4 segments. Be 
                           description: "Specific job titles of target buyers"
                         },
                         seniority: { type: "string", enum: ["C-Suite/Executive", "VP/SVP", "Director", "Manager", "Mixed/All levels"] },
-                        estimatedTAM: { type: "number", description: "Estimated number of companies (B2B) or individuals (B2C) in this segment" },
+                        industryCategory: { 
+                          type: "string", 
+                          enum: ["Technology/Software", "Healthcare/Biotech", "Financial Services", "Manufacturing", "Professional Services", "Retail/E-commerce", "Real Estate/Property", "Education", "Construction", "Media/Entertainment", "Energy/Utilities", "Other/Multiple"],
+                          description: "The closest matching industry category for TAM lookup"
+                        },
                         reasoning: { type: "string" },
                       },
-                      required: ["name", "type", "industry", "companySize", "geography", "titleKeywords", "seniority", "estimatedTAM", "reasoning"],
+                      required: ["name", "type", "industry", "companySize", "geography", "titleKeywords", "seniority", "industryCategory", "reasoning"],
                     },
                   },
                 },

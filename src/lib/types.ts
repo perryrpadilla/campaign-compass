@@ -19,7 +19,7 @@ export interface ICPSegment {
   geography: Geography;
   titleKeywords: string[];
   seniority: Seniority;
-  estimatedTAM: number;
+  estimatedTAM?: number;
   reasoning: string;
 }
 
