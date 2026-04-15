@@ -287,8 +287,6 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
               ].map(row => (
                 <tr key={row.key} className="border-b border-border/50">
                   <td className="py-1.5 text-muted-foreground">{row.label}</td>
-                  <td className="py-1.5 text-right">—</td>
-                  <td className="py-1.5 text-right">1</td>
                   <td className="py-1.5 text-right">
                     <div className="inline-flex items-center">
                       <span className="text-xs text-muted-foreground mr-1">$</span>
@@ -301,6 +299,8 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
                       />
                     </div>
                   </td>
+                  <td className="py-1.5 text-right">1</td>
+                  <td className="py-1.5 text-right font-medium">{formatCurrency(inputs[row.key])}</td>
                 </tr>
               ))}
               <tr className="font-semibold border-t-2 border-border">
