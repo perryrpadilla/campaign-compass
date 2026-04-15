@@ -25,15 +25,11 @@ function StatRow({ label, value, sub }: { label: string; value: string; sub?: st
   );
 }
 
-function RateRow({ label, adjusted, base }: { label: string; adjusted: number; base: number }) {
-  const isLower = adjusted < base;
+function RateRow({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex justify-between items-center py-2 border-b border-border/50 last:border-0">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground line-through">{formatPercent(base)}</span>
-        <span className={`text-sm font-semibold ${isLower ? "text-warning" : "text-success"}`}>{formatPercent(adjusted)}</span>
-      </div>
+      <span className="text-sm font-semibold text-foreground">{formatPercent(value)}</span>
     </div>
   );
 }
@@ -274,18 +270,15 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
         <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Projected Monthly Funnel</h3>
         <div className="space-y-1">
           {[
-            { label: "Emails sent", value: formatNumber(o.monthlyEmailVolume), rate: null, w: "100%" },
-            { label: "Opens", value: formatNumber(Math.round(o.monthlyEmailVolume * activeScenario.openRate)), rate: activeScenario.openRate, w: `${Math.min(100, activeScenario.openRate * 100)}%` },
-            { label: "Replies", value: formatNumber(Math.round(o.monthlyEmailVolume * activeScenario.replyRate)), rate: activeScenario.replyRate, w: `${Math.max(5, activeScenario.replyRate * 100 * 3)}%` },
-            { label: "Positive replies", value: (o.monthlyEmailVolume * activeScenario.replyRate * activeScenario.positiveRate).toFixed(1), rate: activeScenario.positiveRate, w: `${Math.max(3, activeScenario.positiveRate * 100)}%` },
-            { label: "Meetings booked", value: String(activeScenario.meetings), rate: activeScenario.meetingRate, w: `${Math.max(2, activeScenario.meetingRate * 10)}%` },
+            { label: "Emails sent", value: formatNumber(o.monthlyEmailVolume), w: "100%" },
+            { label: "Opens", value: formatNumber(Math.round(o.monthlyEmailVolume * activeScenario.openRate)), w: `${Math.min(100, activeScenario.openRate * 100)}%` },
+            { label: "Replies", value: formatNumber(Math.round(o.monthlyEmailVolume * activeScenario.replyRate)), w: `${Math.max(5, activeScenario.replyRate * 100 * 3)}%` },
+            { label: "Positive replies", value: (o.monthlyEmailVolume * activeScenario.replyRate * activeScenario.positiveRate).toFixed(1), w: `${Math.max(3, activeScenario.positiveRate * 100)}%` },
+            { label: "Meetings booked", value: String(activeScenario.meetings), w: `${Math.max(2, activeScenario.meetingRate * 10)}%` },
           ].map((step, i) => (
             <div key={i} className="funnel-step bg-primary/5" style={{ width: step.w, minWidth: "200px" }}>
               <span className="text-sm text-foreground">{step.label}</span>
-              <div className="flex items-center gap-2">
-                {step.rate !== null && <span className="text-xs text-muted-foreground">{formatPercent(step.rate)}</span>}
-                <span className="text-sm font-bold text-primary">{step.value}</span>
-              </div>
+              <span className="text-sm font-bold text-primary">{step.value}</span>
             </div>
           ))}
         </div>
@@ -304,11 +297,11 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
 
         {/* Conversion Rates */}
         <Card>
-          <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Adjusted Conversion Rates</h3>
-          <RateRow label="Open rate" adjusted={o.openRate} base={0.35} />
-          <RateRow label="Reply rate" adjusted={o.replyRate} base={0.05} />
-          <RateRow label="Positive reply %" adjusted={o.positiveReplyRate} base={0.20} />
-          <RateRow label="Meeting booked %" adjusted={o.meetingBookedRate} base={0.75} />
+          <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Conversion Rates</h3>
+          <RateRow label="Open rate" value={o.openRate} />
+          <RateRow label="Reply rate" value={o.replyRate} />
+          <RateRow label="Positive reply %" value={o.positiveReplyRate} />
+          <RateRow label="Meeting booked %" value={o.meetingBookedRate} />
         </Card>
 
         {/* Infrastructure */}
