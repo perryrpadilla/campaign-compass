@@ -9,8 +9,10 @@ export type Geography = "US only" | "North America" | "English-speaking markets"
 export type Department = "Any/All departments" | "Sales" | "Marketing" | "Finance/Accounting" | "IT/Engineering" | "Operations" | "HR/People" | "C-Suite only";
 export type Seniority = "C-Suite/Executive" | "VP/SVP" | "Director" | "Manager" | "Mixed/All levels";
 export type RiskTolerance = "Conservative" | "Moderate" | "Aggressive";
+export type PlanningMode = "budget" | "meetings" | "revenue" | "list";
 
 export interface Inputs {
+  mode: PlanningMode;
   budget: number;
   experience: Experience;
   companyStage: CompanyStage;
@@ -27,6 +29,13 @@ export interface Inputs {
   sendingPlatformCost: number;
   enrichmentCost: number;
   dialerCost: number;
+  // Mode-specific inputs
+  meetingGoal: number;
+  revenueTarget: number;
+  averageDealSize: number;
+  closeRate: number;
+  totalContacts: number;
+  campaignDuration: number;
 }
 
 export interface Outputs {
@@ -59,9 +68,21 @@ export interface Outputs {
   recommendedMaxPerMonth: number;
   sustainabilityAssessment: string;
   volumeAlignment: string;
+  // Revenue mode extras
+  dealsNeeded?: number;
+  meetingsNeededYear?: number;
+  meetingsPerMonthNeeded?: number;
+  revenuePerMeeting?: number;
+  pipelineValueNeeded?: number;
+  // List mode extras
+  contactsPerMonth?: number;
+  contactsPerWeek?: number;
+  totalMeetingsOverCampaign?: number;
+  campaignDuration?: number;
 }
 
 export const DEFAULT_INPUTS: Inputs = {
+  mode: "budget",
   budget: 500,
   experience: "Intermediate",
   companyStage: "Early-stage",
@@ -78,4 +99,10 @@ export const DEFAULT_INPUTS: Inputs = {
   sendingPlatformCost: 0,
   enrichmentCost: 0,
   dialerCost: 0,
+  meetingGoal: 8,
+  revenueTarget: 500000,
+  averageDealSize: 25000,
+  closeRate: 25,
+  totalContacts: 5000,
+  campaignDuration: 6,
 };
