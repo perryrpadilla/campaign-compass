@@ -9,7 +9,7 @@ export default function Index() {
   const [inputs, setInputs] = useState<Inputs>(DEFAULT_INPUTS);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const handleCostUpdate = (key: "sendingPlatformCost" | "enrichmentCost" | "dialerCost", value: number) => {
+  const handleCostUpdate = (key: "enrichmentCost" | "dialerCost", value: number) => {
     setInputs(prev => ({ ...prev, [key]: value }));
   };
 

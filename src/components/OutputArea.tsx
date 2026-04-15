@@ -6,7 +6,7 @@ import { CalendarDays, Mail, Users, TrendingUp, AlertTriangle, Server, DollarSig
 
 interface Props {
   inputs: Inputs;
-  onUpdateCosts: (key: "sendingPlatformCost" | "enrichmentCost" | "dialerCost", value: number) => void;
+  onUpdateCosts: (key: "enrichmentCost" | "dialerCost", value: number) => void;
 }
 
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -270,8 +270,18 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
                 <td className="py-1.5 text-right">{o.mailboxes}</td>
                 <td className="py-1.5 text-right font-medium">{formatCurrency(o.mailboxes * 3.00)}</td>
               </tr>
+              <tr className="border-b border-border/50">
+                <td className="py-1.5 text-muted-foreground">Salesforge ({o.salesforgePlan})</td>
+                <td className="py-1.5 text-right">—</td>
+                <td className="py-1.5 text-right">1</td>
+                <td className="py-1.5 text-right font-medium">{formatCurrency(o.salesforgeCost)}</td>
+              </tr>
+              {o.salesforgePlan === "Growth+" && (
+                <tr>
+                  <td colSpan={4} className="py-1 text-xs text-warning">⚠️ Volume exceeds Growth plan limits. Contact Salesforge for custom pricing.</td>
+                </tr>
+              )}
               {[
-                { label: "Sending platform", key: "sendingPlatformCost" as const },
                 { label: "Enrichment/list building", key: "enrichmentCost" as const },
                 { label: "Dialer (multichannel)", key: "dialerCost" as const },
               ].map(row => (

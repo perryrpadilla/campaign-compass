@@ -52,6 +52,17 @@ function computeInfraCost(domains: number, mailboxes: number) {
   return domains * MAILFORGE_DOMAIN_COST + mailboxes * MAILFORGE_MAILBOX_COST + mailboxes * WARMFORGE_COST;
 }
 
+function getSalesforgePlan(monthlyEmailVolume: number, activeContacts: number): { plan: string; cost: number } {
+  if (monthlyEmailVolume <= 5000 && activeContacts <= 1000) {
+    return { plan: "Pro", cost: 40 };
+  }
+  if (monthlyEmailVolume <= 50000 && activeContacts <= 10000) {
+    return { plan: "Growth", cost: 80 };
+  }
+  // Above Growth: base $80 + rough overage estimate
+  return { plan: "Growth+", cost: 80 };
+}
+
 function computeSustainability(newContactsPerMonth: number, findableEmails: number) {
   const monthsOfRunway = newContactsPerMonth > 0 ? findableEmails / newContactsPerMonth : Infinity;
   const recommendedMaxPerMonth = Math.round(findableEmails / 12);
@@ -91,9 +102,10 @@ function buildOutputs(
   const meetingsPerWeek = positiveReplies * rates.meetingBookedRate / WEEKS_PER_MONTH;
 
   const infrastructureCost = computeInfraCost(domains, mailboxes);
-  const totalCost = infrastructureCost + i.sendingPlatformCost + i.enrichmentCost + i.dialerCost;
+  const salesforge = getSalesforgePlan(monthlyEmailVolume, newContactsPerMonth);
+  const totalCost = infrastructureCost + salesforge.cost + i.enrichmentCost + i.dialerCost;
   const remainingBudget = i.budget - totalCost;
-  const costPerMeeting = expectedMeetingsPerMonth > 0 ? infrastructureCost / expectedMeetingsPerMonth : 0;
+  const costPerMeeting = expectedMeetingsPerMonth > 0 ? totalCost / expectedMeetingsPerMonth : 0;
 
   const sustainability = computeSustainability(newContactsPerMonth, market.findableEmails);
 
@@ -102,7 +114,8 @@ function buildOutputs(
     newContactsPerMonth, newContactsPerWeek,
     ...rates,
     opens, totalReplies, positiveReplies, expectedMeetingsPerMonth, meetingsPerWeek,
-    infrastructureCost, totalCost, remainingBudget, costPerMeeting,
+    infrastructureCost, salesforgePlan: salesforge.plan, salesforgeCost: salesforge.cost,
+    totalCost, remainingBudget, costPerMeeting,
     ...market, ...sustainability,
     ...extras,
   };

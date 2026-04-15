@@ -26,7 +26,6 @@ export interface Inputs {
   seniority: Seniority;
   attritionRate: number;
   sequenceSteps: number;
-  sendingPlatformCost: number;
   enrichmentCost: number;
   dialerCost: number;
   // Mode-specific inputs
@@ -57,6 +56,8 @@ export interface Outputs {
   expectedMeetingsPerMonth: number;
   meetingsPerWeek: number;
   infrastructureCost: number;
+  salesforgePlan: string;
+  salesforgeCost: number;
   totalCost: number;
   remainingBudget: number;
   costPerMeeting: number;
@@ -96,7 +97,6 @@ export const DEFAULT_INPUTS: Inputs = {
   seniority: "Director",
   attritionRate: 8,
   sequenceSteps: 5,
-  sendingPlatformCost: 0,
   enrichmentCost: 0,
   dialerCost: 0,
   meetingGoal: 8,
