@@ -114,7 +114,8 @@ function buildOutputs(
     newContactsPerMonth, newContactsPerWeek,
     ...rates,
     opens, totalReplies, positiveReplies, expectedMeetingsPerMonth, meetingsPerWeek,
-    infrastructureCost, totalCost, remainingBudget, costPerMeeting,
+    infrastructureCost, salesforgePlan: salesforge.plan, salesforgeCost: salesforge.cost,
+    totalCost, remainingBudget, costPerMeeting,
     ...market, ...sustainability,
     ...extras,
   };
