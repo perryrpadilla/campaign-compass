@@ -1,61 +1,27 @@
 
 
-## Plan: AI-Powered ICP Builder with Multi-Segment Support
+## Problem
 
-### Summary
-Replace the rigid dropdown-based ICP section with an AI-first ICP builder. The user provides a website URL and/or business description, and the AI generates comprehensive, multi-segment ICP profiles (e.g., B2C + B2B), each with specific title keywords, seniority levels, industry verticals, company sizes, and estimated market sizes. The dropdown fields are removed entirely. The calculator uses the AI-generated ICP data for market sizing.
+The "Expected Meetings Per Month" hero metric (13) and the Scenario Comparison table's conservative meetings (91) are wildly inconsistent because they use **different formulas**.
 
-### New ICP Data Model
+**Hero metric** (`calculate()`) applies the user's adjusted conversion rates — which are lowered by experience, PMF, messaging, and client-count multipliers. The chain is:
+`monthlyEmails × adjustedReplyRate × adjustedPositiveReplyRate × adjustedMeetingBookedRate`
 
-The AI will return an array of **buyer segments**, each containing:
-- **Segment name** (e.g., "B2B — Churches & Religious Institutions", "B2C — Individual Christians")
-- **Segment type**: B2B or B2C
-- **Industry vertical** (free text, not a fixed dropdown)
-- **Company size range** (mapped to closest bracket for calculations)
-- **Geography**
-- **Target titles/keywords** (array, e.g., ["Pastor", "Youth Minister", "Church Administrator"])
-- **Seniority level** (mapped for calculations)
-- **Estimated TAM** (companies or individuals in this segment)
-- **Reasoning** for this segment
+**Scenario table** (`scenarioMeetings()`) uses **flat, hardcoded rates** that ignore all user-specific multipliers:
+- Conservative: 3% reply × 15% positive × 60% meeting = 0.27% of emails → meetings
+- Moderate: 5% × 20% × 75% = 0.75%
 
-The user picks which segment to plan around, or can manually edit any field the AI generated.
+So with 33,774 emails/month, the scenario function gives `33774 × 0.03 × 0.15 × 0.60 = 91` for conservative — far higher than the hero's 13 because the hero's adjusted rates are much lower.
 
-### Changes
+## Fix
 
-**1. `src/lib/types.ts`**
-- Add `ICPSegment` interface with fields: `name`, `type` (B2B/B2C), `industry`, `companySize`, `geography`, `titleKeywords` (string[]), `seniority`, `estimatedTAM`, `reasoning`
-- Replace `industry`, `companySize`, `geography`, `department`, `seniority` on `Inputs` with `icpSegments: ICPSegment[]` and `activeSegmentIndex: number`
-- Update `DEFAULT_INPUTS` with an empty segments array and a fallback default segment
+The scenario comparison should use the **user's adjusted rates as the moderate baseline**, then scale conservative down and optimistic up proportionally — so the three scenarios bracket the hero number rather than contradicting it.
 
-**2. `supabase/functions/suggest-icp/index.ts`**
-- Rewrite the prompt to ask the AI to identify **all relevant buyer segments** (B2B and B2C)
-- For each segment, return title keywords, seniority, industry, company size, geography, and estimated TAM
-- Update the tool-calling schema to return an array of segments
-- Scrape more website content (increase from 3000 to 5000 chars)
+### Changes to `src/lib/calculations.ts`
+- Update `scenarioMeetings` to accept the user's adjusted rates as a parameter
+- Conservative = adjusted rates × 0.7, Optimistic = adjusted rates × 1.3 (capped at realistic ceilings)
+- This ensures moderate scenario meetings ≈ hero metric meetings
 
-**3. `src/components/InputSidebar.tsx`**
-- Remove all ICP dropdown fields (industry, companySize, geography, department, seniority)
-- Keep the AI Assist section (website URL + business description + Suggest button) as the **primary** ICP input
-- After AI returns segments, display them as selectable cards showing segment name, type, title keywords, and key details
-- Allow the user to select which segment to use for planning
-- Allow inline editing of any AI-generated field (title keywords as tag chips, other fields as editable text/dropdowns)
-- Add "Regenerate" button to re-run AI analysis
-- Keep a manual "Add segment" option for users who want to skip AI
-
-**4. `src/lib/calculations.ts` + `src/lib/lookupTables.ts`**
-- Update `getMarketSize()` to work with the new `ICPSegment` data
-- Use `estimatedTAM` from the AI when available, fall back to lookup tables when the segment maps to known categories
-- Map `titleKeywords` length and seniority to contacts-per-company estimates
-- Keep existing lookup tables as fallback/validation
-
-**5. `src/components/OutputArea.tsx`**
-- Update Market Size card to show the active segment name, title keywords, and AI-estimated TAM
-- Show which segment is being used for the current calculation
-
-### Technical Details
-
-- The edge function prompt will instruct the AI to think about the company's products/services and identify distinct buyer personas, including both B2B and B2C where applicable
-- Each segment gets its own estimated addressable market, so the calculator can show realistic numbers per segment
-- Title keywords replace the generic "department" dropdown, giving much more targeted outreach guidance
-- The AI tool-calling schema ensures structured, parseable output
+### Changes to `src/components/OutputArea.tsx`
+- Pass the calculated output's rates (`o.openRate`, `o.replyRate`, `o.positiveReplyRate`, `o.meetingBookedRate`) to the updated `scenarioMeetings` function
 
