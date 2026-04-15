@@ -163,15 +163,9 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
           <StatRow label="Monthly email volume" value={formatNumber(o.monthlyEmailVolume)} />
           <StatRow label="New contacts/month" value={formatNumber(o.newContactsPerMonth)} />
           <StatRow label="New contacts/week" value={formatNumber(o.newContactsPerWeek)} />
+          <p className="text-xs text-muted-foreground mt-3 bg-secondary/50 rounded-lg p-2">💡 We recommend <span className="font-semibold text-foreground">MailForge</span> for domain registration, mailbox hosting, and warmup — all included in one platform.</p>
         </Card>
 
-        {/* ESP Split */}
-        <Card>
-          <h3 className="section-title flex items-center gap-2"><Server className="w-5 h-5 text-primary" /> Mailbox Split</h3>
-          <StatRow label="Google Workspace" value={String(o.googleMailboxes)} />
-          <StatRow label="Microsoft 365" value={String(o.microsoftMailboxes)} />
-          <StatRow label="Other" value={String(o.otherMailboxes)} />
-        </Card>
       </div>
 
       {/* Budget Breakdown */}
