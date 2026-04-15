@@ -206,6 +206,22 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
+      {/* Scenario Selector */}
+      <div className="flex items-center justify-center gap-1">
+        <span className="text-xs text-muted-foreground mr-2">Scenario:</span>
+        <div className="flex rounded-lg border border-border overflow-hidden text-sm">
+          {(["conservative", "moderate", "optimistic"] as const).map(s => (
+            <button
+              key={s}
+              onClick={() => setSelectedScenario(s)}
+              className={`px-4 py-2 capitalize transition-colors ${selectedScenario === s ? "bg-primary text-primary-foreground font-semibold" : "bg-secondary text-muted-foreground hover:bg-accent"}`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Sustainability Warning */}
       {showWarning && inputs.mode !== "list" && (
         <div className={isDanger ? "danger-banner" : "warning-banner"}>
@@ -258,76 +274,20 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
         <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Projected Monthly Funnel</h3>
         <div className="space-y-1">
           {[
-            { label: "Emails sent", value: formatNumber(o.monthlyEmailVolume), w: "100%" },
-            { label: "Opens", value: formatNumber(o.opens), w: `${Math.min(100, o.openRate * 100)}%` },
-            { label: "Replies", value: formatNumber(o.totalReplies), w: `${Math.max(5, o.replyRate * 100 * 3)}%` },
-            { label: "Positive replies", value: (o.positiveReplies).toFixed(1), w: `${Math.max(3, o.positiveReplyRate * 100)}%` },
-            { label: "Meetings booked", value: String(o.expectedMeetingsPerMonth), w: `${Math.max(2, o.meetingBookedRate * 10)}%` },
+            { label: "Emails sent", value: formatNumber(o.monthlyEmailVolume), rate: null, w: "100%" },
+            { label: "Opens", value: formatNumber(Math.round(o.monthlyEmailVolume * activeScenario.openRate)), rate: activeScenario.openRate, w: `${Math.min(100, activeScenario.openRate * 100)}%` },
+            { label: "Replies", value: formatNumber(Math.round(o.monthlyEmailVolume * activeScenario.replyRate)), rate: activeScenario.replyRate, w: `${Math.max(5, activeScenario.replyRate * 100 * 3)}%` },
+            { label: "Positive replies", value: (o.monthlyEmailVolume * activeScenario.replyRate * activeScenario.positiveRate).toFixed(1), rate: activeScenario.positiveRate, w: `${Math.max(3, activeScenario.positiveRate * 100)}%` },
+            { label: "Meetings booked", value: String(activeScenario.meetings), rate: activeScenario.meetingRate, w: `${Math.max(2, activeScenario.meetingRate * 10)}%` },
           ].map((step, i) => (
             <div key={i} className="funnel-step bg-primary/5" style={{ width: step.w, minWidth: "200px" }}>
               <span className="text-sm text-foreground">{step.label}</span>
-              <span className="text-sm font-bold text-primary">{step.value}</span>
+              <div className="flex items-center gap-2">
+                {step.rate !== null && <span className="text-xs text-muted-foreground">{formatPercent(step.rate)}</span>}
+                <span className="text-sm font-bold text-primary">{step.value}</span>
+              </div>
             </div>
           ))}
-        </div>
-      </Card>
-
-      {/* Scenario Comparison */}
-      <Card>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="section-title mb-0">Scenario Comparison</h3>
-          <div className="flex rounded-lg border border-border overflow-hidden text-xs">
-            {(["conservative", "moderate", "optimistic"] as const).map(s => (
-              <button
-                key={s}
-                onClick={() => setSelectedScenario(s)}
-                className={`px-3 py-1.5 capitalize transition-colors ${selectedScenario === s ? "bg-primary text-primary-foreground font-semibold" : "bg-secondary text-muted-foreground hover:bg-accent"}`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left py-2 text-muted-foreground font-medium">Metric</th>
-                <th className="text-center py-2 text-muted-foreground font-medium">Conservative</th>
-                <th className="text-center py-2 text-muted-foreground font-medium">Moderate</th>
-                <th className="text-center py-2 text-muted-foreground font-medium">Optimistic</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                { label: "Open rate", key: "openRate" as const },
-                { label: "Reply rate", key: "replyRate" as const },
-                { label: "Positive reply %", key: "positiveRate" as const },
-                { label: "Meeting booked %", key: "meetingRate" as const },
-              ].map(row => (
-                <tr key={row.key} className="border-b border-border/50">
-                  <td className="py-1.5 text-muted-foreground">{row.label}</td>
-                  {(["conservative", "moderate", "optimistic"] as const).map(s => (
-                    <td key={s} className={`py-1.5 text-center ${selectedScenario === s ? "font-semibold text-primary" : ""}`}>
-                      {formatPercent(scenarios[s][row.key])}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-              <tr className="border-b border-border/50">
-                <td className="py-1.5 text-muted-foreground">Monthly emails</td>
-                <td className="py-1.5 text-center" colSpan={3}>{formatNumber(o.monthlyEmailVolume)}</td>
-              </tr>
-              <tr className="font-semibold">
-                <td className="py-2">Meetings/month</td>
-                {(["conservative", "moderate", "optimistic"] as const).map(s => (
-                  <td key={s} className={`py-2 text-center ${selectedScenario === s ? "text-primary" : ""}`}>
-                    {scenarios[s].meetings}
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
         </div>
       </Card>
 
