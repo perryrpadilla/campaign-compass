@@ -41,7 +41,7 @@ For each segment, provide:
 - Geographic market
 - Specific job title keywords that would be decision-makers or buyers (e.g., ["Pastor", "Youth Minister", "Church Administrator"])
 - Seniority level of the target buyers
-- Estimated total addressable market (number of companies/organizations for B2B, or individuals for B2C)
+- The closest matching industry category from this list: Technology/Software, Healthcare/Biotech, Financial Services, Manufacturing, Professional Services, Retail/E-commerce, Real Estate/Property, Education, Construction, Media/Entertainment, Energy/Utilities, Other/Multiple
 - Brief reasoning for why this segment makes sense
 
 Company information:
