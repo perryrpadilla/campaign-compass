@@ -1,7 +1,10 @@
 import type { Inputs, Outputs, RiskTolerance } from "./types";
 import { companyCountTable, geographyMultiplier, contactsPerCompanyTable, departmentMultiplier } from "./lookupTables";
 
-const COST_PER_DOMAIN_UNIT = 23.67;
+const MAILFORGE_DOMAIN_COST = 1.17;   // $14/yr ≈ $1.17/mo
+const MAILFORGE_MAILBOX_COST = 3.00;  // $3/mo per mailbox
+const WARMFORGE_COST = 3.00;          // $3/mo per mailbox
+const COST_PER_DOMAIN_UNIT = MAILFORGE_DOMAIN_COST + MAILBOXES_PER_DOMAIN * (MAILFORGE_MAILBOX_COST + WARMFORGE_COST); // $19.17
 const MAILBOXES_PER_DOMAIN = 3;
 const SEND_DAYS_PER_WEEK = 5;
 const WEEKS_PER_MONTH = 4.33;
@@ -54,7 +57,7 @@ export function calculate(i: Inputs): Outputs {
 
 
   // Budget
-  const infrastructureCost = domains * 1.17 + mailboxes * 4.50 + mailboxes * 3.00;
+  const infrastructureCost = domains * MAILFORGE_DOMAIN_COST + mailboxes * MAILFORGE_MAILBOX_COST + mailboxes * WARMFORGE_COST;
   const totalCost = infrastructureCost + i.sendingPlatformCost + i.enrichmentCost + i.dialerCost;
   const remainingBudget = i.budget - totalCost;
   const costPerMeeting = expectedMeetingsPerMonth > 0 ? infrastructureCost / expectedMeetingsPerMonth : 0;

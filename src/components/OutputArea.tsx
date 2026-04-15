@@ -163,7 +163,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
           <StatRow label="Monthly email volume" value={formatNumber(o.monthlyEmailVolume)} />
           <StatRow label="New contacts/month" value={formatNumber(o.newContactsPerMonth)} />
           <StatRow label="New contacts/week" value={formatNumber(o.newContactsPerWeek)} />
-          <p className="text-xs text-muted-foreground mt-3 bg-secondary/50 rounded-lg p-2">💡 We recommend <span className="font-semibold text-foreground">MailForge</span> for domain registration, mailbox hosting, and warmup — all included in one platform.</p>
+          <p className="text-xs text-muted-foreground mt-3 bg-secondary/50 rounded-lg p-2">💡 Powered by the <span className="font-semibold text-foreground">Salesforge</span> ecosystem — <span className="font-semibold text-foreground">Mailforge</span> for domains &amp; mailboxes, <span className="font-semibold text-foreground">Warmforge</span> for warmup.</p>
         </Card>
 
       </div>
@@ -183,19 +183,19 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
             </thead>
             <tbody>
               <tr className="border-b border-border/50">
-                <td className="py-1.5 text-muted-foreground">Domain registration</td>
+                <td className="py-1.5 text-muted-foreground">Mailforge domains</td>
                 <td className="py-1.5 text-right">$1.17</td>
                 <td className="py-1.5 text-right">{o.domains}</td>
                 <td className="py-1.5 text-right font-medium">{formatCurrency(o.domains * 1.17)}</td>
               </tr>
               <tr className="border-b border-border/50">
-                <td className="py-1.5 text-muted-foreground">Mailbox hosting</td>
-                <td className="py-1.5 text-right">$4.50</td>
+                <td className="py-1.5 text-muted-foreground">Mailforge mailboxes</td>
+                <td className="py-1.5 text-right">$3.00</td>
                 <td className="py-1.5 text-right">{o.mailboxes}</td>
-                <td className="py-1.5 text-right font-medium">{formatCurrency(o.mailboxes * 4.50)}</td>
+                <td className="py-1.5 text-right font-medium">{formatCurrency(o.mailboxes * 3.00)}</td>
               </tr>
               <tr className="border-b border-border/50">
-                <td className="py-1.5 text-muted-foreground">Warmup tool</td>
+                <td className="py-1.5 text-muted-foreground">Warmforge warmup</td>
                 <td className="py-1.5 text-right">$3.00</td>
                 <td className="py-1.5 text-right">{o.mailboxes}</td>
                 <td className="py-1.5 text-right font-medium">{formatCurrency(o.mailboxes * 3.00)}</td>
@@ -278,16 +278,38 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
 function ReferenceContent() {
   return (
     <div className="mt-4 space-y-6 text-sm">
+      {/* Recommended Tech Stack */}
       <div>
-        <h4 className="font-semibold text-foreground mb-2">Phase 1: Domain Setup (Day 0)</h4>
+        <h4 className="font-semibold text-foreground mb-2">🛠 Recommended Tech Stack (Salesforge Ecosystem)</h4>
+        <div className="bg-secondary/50 rounded-lg p-3 space-y-3">
+          <div>
+            <p className="font-medium text-foreground">Mailforge — Email Infrastructure</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Domains ($14/yr each) + mailboxes ($3/mo each). Includes automated DNS setup (SPF, DKIM, DMARC), inbox hosting, and maintenance. Purchase lookalike domains and create mailboxes all in one place.</p>
+            <a href="https://www.mailforge.ai" target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">mailforge.ai →</a>
+          </div>
+          <div>
+            <p className="font-medium text-foreground">Warmforge — Email Warmup</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Automated warmup for all mailboxes (~$3/mo each). Gradually ramps sending volume, monitors deliverability, and maintains inbox reputation alongside cold sends. Keep running permanently.</p>
+            <a href="https://www.warmforge.ai" target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">warmforge.ai →</a>
+          </div>
+          <div>
+            <p className="font-medium text-foreground">Salesforge — Sending Platform</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Multi-channel sequence execution (email + LinkedIn). Connect your Mailforge mailboxes, build sequences, manage replies, and run campaigns. AI-powered personalization with Agent Frank.</p>
+            <a href="https://www.salesforge.ai" target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">salesforge.ai →</a>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h4 className="font-semibold text-foreground mb-2">Phase 1: Domain & Mailbox Setup via Mailforge (Day 0)</h4>
         <ul className="space-y-1.5">
           {[
-            "Purchase lookalike domains (companyname.co, company-name.com, etc.)",
-            "Point domains to your website or a landing page",
-            "Configure SPF, DKIM, and DMARC records for each domain",
-            "Create mailboxes using real-sounding names (firstname@, first.last@)",
-            "Add a professional email signature to each mailbox",
-            "Send 5-10 manual test emails from each mailbox and reply to them",
+            "Sign up for Mailforge and purchase lookalike domains (companyname.co, company-name.com, etc.)",
+            "Mailforge auto-configures SPF, DKIM, and DMARC records — verify they're active",
+            "Create mailboxes on each domain using real-sounding names (firstname@, first.last@)",
+            "Point domains to your website or a landing page for legitimacy",
+            "Add a professional email signature to each mailbox (name, title, company, phone)",
+            "Send 5-10 manual test emails from each mailbox and reply to them to build history",
           ].map((item, i) => (
             <li key={i} className="flex items-start gap-2 text-muted-foreground">
               <input type="checkbox" className="mt-0.5 rounded" />
@@ -297,14 +319,14 @@ function ReferenceContent() {
         </ul>
       </div>
       <div>
-        <h4 className="font-semibold text-foreground mb-2">Phase 2: Warmup (Weeks 1-3)</h4>
+        <h4 className="font-semibold text-foreground mb-2">Phase 2: Warmup via Warmforge (Weeks 1-3)</h4>
         <ul className="space-y-1.5">
           {[
-            "Enable warmup tool on all mailboxes (Lemwarm, Instantly, Mailreach)",
+            "Connect all Mailforge mailboxes to Warmforge",
             "Set warmup to ramp gradually: start 5-10/day, increase by 5-10 every few days",
-            "Monitor deliverability score daily — target 90%+ before sending",
-            "Do NOT send cold emails during warmup period",
-            "Keep warmup running permanently alongside cold sends",
+            "Monitor deliverability score daily — target 90%+ inbox placement before sending",
+            "Do NOT send any cold emails during the warmup period (minimum 2-3 weeks)",
+            "Keep Warmforge running permanently — never turn off warmup alongside cold sends",
           ].map((item, i) => (
             <li key={i} className="flex items-start gap-2 text-muted-foreground">
               <input type="checkbox" className="mt-0.5 rounded" />
@@ -314,15 +336,15 @@ function ReferenceContent() {
         </ul>
       </div>
       <div>
-        <h4 className="font-semibold text-foreground mb-2">Phase 3: Initial Sending (Weeks 3-5)</h4>
+        <h4 className="font-semibold text-foreground mb-2">Phase 3: Launch Sequences in Salesforge (Weeks 3-5)</h4>
         <ul className="space-y-1.5">
           {[
-            "Start at 25-50% of target daily volume",
+            "Connect Mailforge mailboxes to Salesforge as sending accounts",
+            "Build your first sequence (see template below) — start at 25-50% of target volume",
             "Monitor bounce rate after first 100 sends (keep below 5%)",
             "Monitor spam complaint rate (keep below 0.3%)",
-            "Increase volume by 25% every 3-5 days",
-            "Reach full volume by end of week 4-5",
-            "Set up reply monitoring — respond within 4-6 hours",
+            "Increase volume by 25% every 3-5 days until at full capacity",
+            "Set up reply monitoring in Salesforge — respond within 4-6 hours for best conversion",
           ].map((item, i) => (
             <li key={i} className="flex items-start gap-2 text-muted-foreground">
               <input type="checkbox" className="mt-0.5 rounded" />
