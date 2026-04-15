@@ -1,12 +1,12 @@
 import { useState } from "react";
-import type { Inputs } from "@/lib/types";
+import type { Inputs, PlanningMode } from "@/lib/types";
 import { DEFAULT_INPUTS } from "@/lib/types";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, ChevronRight, Sparkles, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Sparkles, Loader2, DollarSign, Target, TrendingUp, List } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -14,6 +14,13 @@ interface Props {
   inputs: Inputs;
   onChange: (inputs: Inputs) => void;
 }
+
+const MODES: { key: PlanningMode; label: string; desc: string; icon: React.ElementType }[] = [
+  { key: "budget", label: "From Budget", desc: "I know what I can spend", icon: DollarSign },
+  { key: "meetings", label: "From Goal", desc: "I know how many meetings I need", icon: Target },
+  { key: "revenue", label: "From Revenue", desc: "I know my revenue target", icon: TrendingUp },
+  { key: "list", label: "From List", desc: "I know my list size", icon: List },
+];
 
 function Field({ label, helper, children }: { label: string; helper: string; children: React.ReactNode }) {
   return (
@@ -68,7 +75,6 @@ export default function InputSidebar({ inputs, onChange }: Props) {
   const { toast } = useToast();
 
   const set = <K extends keyof Inputs>(key: K, value: Inputs[K]) => onChange({ ...inputs, [key]: value });
-  
 
   const handleAiSuggest = async () => {
     if (!websiteUrl && !bizDescription) {
@@ -109,10 +115,66 @@ export default function InputSidebar({ inputs, onChange }: Props) {
         <p className="text-xs text-sidebar-foreground/60 mt-1">Plan realistic cold email campaigns</p>
       </div>
 
-      {/* Section 1: Budget & Profile */}
+      {/* Mode Selector */}
+      <div className="p-4 border-b border-sidebar-border">
+        <label className="input-label mb-2 block">Planning Mode</label>
+        <div className="grid grid-cols-2 gap-2">
+          {MODES.map(m => {
+            const active = inputs.mode === m.key;
+            const Icon = m.icon;
+            return (
+              <button
+                key={m.key}
+                onClick={() => set("mode", m.key)}
+                className={`flex flex-col items-start gap-0.5 rounded-lg p-2.5 text-left text-xs transition-all border ${
+                  active
+                    ? "bg-sidebar-primary/10 border-sidebar-primary text-sidebar-primary"
+                    : "bg-sidebar-accent border-sidebar-border text-sidebar-foreground/70 hover:border-sidebar-foreground/40"
+                }`}
+              >
+                <div className="flex items-center gap-1.5">
+                  <Icon className="w-3.5 h-3.5" />
+                  <span className="font-semibold">{m.label}</span>
+                </div>
+                <span className="text-[10px] opacity-70 leading-tight">{m.desc}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Mode-Specific Primary Input */}
       <div className="sidebar-section">
-        <h2 className="text-sm font-semibold text-sidebar-primary mb-3 uppercase tracking-wider">Budget & Profile</h2>
-        <NumberField label="Monthly budget ceiling" helper="Total monthly spend for domains, mailboxes, warmup." value={inputs.budget} onChange={v => set("budget", v)} min={0} prefix="$" />
+        <h2 className="text-sm font-semibold text-sidebar-primary mb-3 uppercase tracking-wider">
+          {inputs.mode === "budget" && "Budget & Profile"}
+          {inputs.mode === "meetings" && "Meeting Goal & Profile"}
+          {inputs.mode === "revenue" && "Revenue Target & Profile"}
+          {inputs.mode === "list" && "List Size & Profile"}
+        </h2>
+
+        {inputs.mode === "budget" && (
+          <NumberField label="Monthly budget ceiling" helper="Total monthly spend for domains, mailboxes, warmup." value={inputs.budget} onChange={v => set("budget", v)} min={0} prefix="$" />
+        )}
+
+        {inputs.mode === "meetings" && (
+          <NumberField label="Target meetings per month" helper="How many meetings do you need to book each month?" value={inputs.meetingGoal} onChange={v => set("meetingGoal", v)} min={1} />
+        )}
+
+        {inputs.mode === "revenue" && (
+          <>
+            <NumberField label="Annual revenue target" helper="How much revenue do you want to generate this year?" value={inputs.revenueTarget} onChange={v => set("revenueTarget", v)} min={0} prefix="$" />
+            <NumberField label="Average deal size" helper="Average revenue per closed deal." value={inputs.averageDealSize} onChange={v => set("averageDealSize", v)} min={1} prefix="$" />
+            <NumberField label="Close rate (meeting → deal)" helper="What % of meetings convert to closed deals?" value={inputs.closeRate} onChange={v => set("closeRate", v)} min={1} max={100} suffix="%" />
+          </>
+        )}
+
+        {inputs.mode === "list" && (
+          <>
+            <NumberField label="Total contacts in your list" helper="How many verified contacts do you have?" value={inputs.totalContacts} onChange={v => set("totalContacts", v)} min={1} />
+            <NumberField label="Campaign duration (months)" helper="How long do you want this list to last?" value={inputs.campaignDuration} onChange={v => set("campaignDuration", v)} min={1} max={36} />
+          </>
+        )}
+
         <SelectField label="Cold outreach experience" helper="Your level of experience with cold email." value={inputs.experience} options={["Beginner", "Intermediate", "Advanced"]} onChange={v => set("experience", v as any)} />
         <SelectField label="Company stage" helper="Your company's current stage." value={inputs.companyStage} options={["Pre-revenue", "Early-stage", "Growth", "Established"]} onChange={v => set("companyStage", v as any)} />
         <SelectField label="Current number of clients" helper="Affects credibility and social proof." value={inputs.clientCount} options={["0", "1-10", "11-50", "50+"]} onChange={v => set("clientCount", v as any)} />
