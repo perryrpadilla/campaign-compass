@@ -437,7 +437,7 @@ export default function InputSidebar({ inputs, onChange }: Props) {
             onClick={addManualSegment}
             size="sm"
             variant="outline"
-            className="flex-1 text-xs border-sidebar-border text-sidebar-foreground/70"
+            className="flex-1 text-xs border-sidebar-border text-sidebar-foreground"
           >
             <Plus className="w-3 h-3 mr-1" /> Add Segment
           </Button>
