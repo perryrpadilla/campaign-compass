@@ -345,6 +345,7 @@ export default function Home() {
       if (error) throw error;
       if (data?.segments && data.segments.length > 0) {
         setForm(prev => ({ ...prev, icpSegments: data.segments, activeSegmentIndex: 0 }));
+        setIcpGenerated(true);
         toast({ title: `${data.segments.length} ICP segment${data.segments.length > 1 ? "s" : ""} identified!` });
       } else {
         toast({ title: "No segments returned. Try a more detailed description.", variant: "destructive" });
