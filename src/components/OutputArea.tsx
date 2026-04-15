@@ -344,10 +344,10 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
           <p className="text-xs text-muted-foreground mt-3 bg-secondary/50 rounded-lg p-2">💡 Powered by the <span className="font-semibold text-foreground">Salesforge</span> ecosystem — <span className="font-semibold text-foreground">Mailforge</span> for domains &amp; mailboxes, <span className="font-semibold text-foreground">Warmforge</span> for warmup.</p>
         </Card>
 
-      </div>
+        {/* Budget Breakdown */}
+        <BudgetBreakdown inputs={inputs} o={o} onUpdateCosts={onUpdateCosts} />
 
-      {/* Budget Breakdown */}
-      <BudgetBreakdown inputs={inputs} o={o} onUpdateCosts={onUpdateCosts} />
+      </div>
 
       {/* Market Size - hide in list mode */}
       {inputs.mode !== "list" && (
