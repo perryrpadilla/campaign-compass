@@ -56,6 +56,8 @@ export interface Outputs {
   expectedMeetingsPerMonth: number;
   meetingsPerWeek: number;
   infrastructureCost: number;
+  salesforgePlan: string;
+  salesforgeCost: number;
   totalCost: number;
   remainingBudget: number;
   costPerMeeting: number;
