@@ -303,7 +303,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
         {/* Derived Settings */}
         <Card>
           <h3 className="section-title flex items-center gap-2"><Server className="w-5 h-5 text-primary" /> Derived Settings</h3>
-          <StatRow label="Risk tolerance" value={o.risk} />
+          
           <StatRow label="Emails/mailbox/day" value={String(o.emailsPerMailboxPerDay)} />
           <StatRow label="Mailboxes/domain" value="3" />
           <StatRow label="Send days/week" value="5" />
