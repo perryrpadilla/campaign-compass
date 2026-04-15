@@ -97,7 +97,7 @@ function computeSustainability(newContactsPerMonth: number, findableEmails: numb
 
   const volumeAlignment = newContactsPerMonth <= recommendedMaxPerMonth
     ? "Your send volume fits your market."
-    : "Your budget drives more volume than your market can sustain. Reduce budget or expand ICP.";
+    : "Volume has been capped to fit your market. Expand ICP for higher volume.";
 
   return { monthsOfRunway, recommendedMaxPerMonth, sustainabilityAssessment, volumeAlignment };
 }
@@ -168,7 +168,18 @@ export function calculate(i: Inputs): Outputs {
   const market = getMarketSize(segment);
 
   if (i.mode === "budget") {
-    const domains = Math.max(1, Math.floor(i.budget / COST_PER_DOMAIN_UNIT));
+    const maxDomains = Math.max(1, Math.floor(i.budget / COST_PER_DOMAIN_UNIT));
+
+    // Calculate market-sustainable cap: enough contacts for 12+ months
+    const recommendedMaxContactsPerMonth = Math.round(market.findableEmails / 12);
+    const attrition = i.attritionRate / 100;
+    const sustainableEmailsPerMonth = Math.round(recommendedMaxContactsPerMonth * i.sequenceSteps / (1 - attrition));
+    const sustainableEmailsPerDay = Math.ceil(sustainableEmailsPerMonth / (SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH));
+    const sustainableMailboxes = Math.max(1, Math.ceil(sustainableEmailsPerDay / epd));
+    const sustainableDomains = Math.max(1, Math.ceil(sustainableMailboxes / MAILBOXES_PER_DOMAIN));
+
+    // Use the lesser of budget-max and market-sustainable
+    const domains = Math.min(maxDomains, sustainableDomains);
     const mailboxes = domains * MAILBOXES_PER_DOMAIN;
     const monthlyEmailVolume = Math.round(mailboxes * epd * SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH);
     return buildOutputs(i, risk, epd, domains, mailboxes, monthlyEmailVolume, rates, market);
