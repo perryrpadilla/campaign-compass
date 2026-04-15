@@ -1,11 +1,11 @@
 import type { Inputs, Outputs, RiskTolerance } from "./types";
 import { companyCountTable, geographyMultiplier, contactsPerCompanyTable, departmentMultiplier } from "./lookupTables";
 
+const MAILBOXES_PER_DOMAIN = 3;
 const MAILFORGE_DOMAIN_COST = 1.17;   // $14/yr ≈ $1.17/mo
 const MAILFORGE_MAILBOX_COST = 3.00;  // $3/mo per mailbox
 const WARMFORGE_COST = 3.00;          // $3/mo per mailbox
 const COST_PER_DOMAIN_UNIT = MAILFORGE_DOMAIN_COST + MAILBOXES_PER_DOMAIN * (MAILFORGE_MAILBOX_COST + WARMFORGE_COST); // $19.17
-const MAILBOXES_PER_DOMAIN = 3;
 const SEND_DAYS_PER_WEEK = 5;
 const WEEKS_PER_MONTH = 4.33;
 
