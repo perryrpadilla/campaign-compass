@@ -24,11 +24,11 @@ export const geographyMultiplier: Record<Geography, number> = {
 };
 
 export const contactsPerCompanyTable: Record<Seniority, Record<CompanySize, number>> = {
-  "C-Suite/Executive": { "1-50": 1.5, "51-500": 3,  "501-5000": 5,  "5000+": 10 },
-  "VP/SVP":            { "1-50": 0.5, "51-500": 3,  "501-5000": 8,  "5000+": 20 },
-  "Director":          { "1-50": 1,   "51-500": 5,  "501-5000": 15, "5000+": 30 },
-  "Manager":           { "1-50": 2,   "51-500": 10, "501-5000": 25, "5000+": 50 },
-  "Mixed/All levels":  { "1-50": 3,   "51-500": 8,  "501-5000": 15, "5000+": 25 },
+  "C-Suite/Executive": { "1-50": 1, "51-500": 2, "501-5000": 5,  "5000+": 10 },
+  "VP/SVP":            { "1-50": 1, "51-500": 2, "501-5000": 5,  "5000+": 10 },
+  "Director":          { "1-50": 1, "51-500": 2, "501-5000": 5,  "5000+": 10 },
+  "Manager":           { "1-50": 1, "51-500": 2, "501-5000": 5,  "5000+": 10 },
+  "Mixed/All levels":  { "1-50": 1, "51-500": 2, "501-5000": 5,  "5000+": 10 },
 };
 
 export const departmentMultiplier: Record<Department, number> = {
