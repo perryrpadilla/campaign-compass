@@ -185,11 +185,17 @@ function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outp
 
 export default function OutputArea({ inputs, onUpdateCosts }: Props) {
   const o = useMemo(() => calculate(inputs), [inputs]);
+  const adjustedRates = useMemo(() => ({
+    openRate: o.openRate,
+    replyRate: o.replyRate,
+    positiveReplyRate: o.positiveReplyRate,
+    meetingBookedRate: o.meetingBookedRate,
+  }), [o.openRate, o.replyRate, o.positiveReplyRate, o.meetingBookedRate]);
   const scenarios = useMemo(() => ({
-    conservative: scenarioMeetings(o.monthlyEmailVolume, "conservative"),
-    moderate: scenarioMeetings(o.monthlyEmailVolume, "moderate"),
-    optimistic: scenarioMeetings(o.monthlyEmailVolume, "optimistic"),
-  }), [o.monthlyEmailVolume]);
+    conservative: scenarioMeetings(o.monthlyEmailVolume, "conservative", adjustedRates),
+    moderate: scenarioMeetings(o.monthlyEmailVolume, "moderate", adjustedRates),
+    optimistic: scenarioMeetings(o.monthlyEmailVolume, "optimistic", adjustedRates),
+  }), [o.monthlyEmailVolume, adjustedRates]);
 
   const showWarning = o.sustainabilityAssessment.startsWith("Unsustainable") || o.sustainabilityAssessment.startsWith("Caution");
   const isDanger = o.sustainabilityAssessment.startsWith("Unsustainable");

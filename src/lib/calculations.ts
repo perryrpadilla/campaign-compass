@@ -223,11 +223,18 @@ export function calculate(i: Inputs): Outputs {
   });
 }
 
-export function scenarioMeetings(monthlyEmails: number, scenario: "conservative" | "moderate" | "optimistic"): { openRate: number; replyRate: number; positiveRate: number; meetingRate: number; meetings: number } {
-  const s = {
-    conservative: { openRate: 0.20, replyRate: 0.03, positiveRate: 0.15, meetingRate: 0.60 },
-    moderate:     { openRate: 0.35, replyRate: 0.05, positiveRate: 0.20, meetingRate: 0.75 },
-    optimistic:   { openRate: 0.45, replyRate: 0.08, positiveRate: 0.30, meetingRate: 0.85 },
-  }[scenario];
-  return { ...s, meetings: Math.floor(monthlyEmails * s.replyRate * s.positiveRate * s.meetingRate) };
+export interface AdjustedRates {
+  openRate: number;
+  replyRate: number;
+  positiveReplyRate: number;
+  meetingBookedRate: number;
+}
+
+export function scenarioMeetings(monthlyEmails: number, scenario: "conservative" | "moderate" | "optimistic", adjustedRates: AdjustedRates): { openRate: number; replyRate: number; positiveRate: number; meetingRate: number; meetings: number } {
+  const scale = { conservative: 0.7, moderate: 1.0, optimistic: 1.3 }[scenario];
+  const openRate = Math.min(adjustedRates.openRate * scale, 0.60);
+  const replyRate = Math.min(adjustedRates.replyRate * scale, 0.15);
+  const positiveRate = Math.min(adjustedRates.positiveReplyRate * scale, 0.50);
+  const meetingRate = Math.min(adjustedRates.meetingBookedRate * scale, 0.95);
+  return { openRate, replyRate, positiveRate, meetingRate, meetings: Math.floor(monthlyEmails * replyRate * positiveRate * meetingRate) };
 }
