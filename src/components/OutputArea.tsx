@@ -1,0 +1,375 @@
+import { useMemo, useState } from "react";
+import type { Inputs, Outputs } from "@/lib/types";
+import { calculate, scenarioMeetings } from "@/lib/calculations";
+import { formatNumber, formatCurrency, formatPercent } from "@/lib/formatters";
+import { CalendarDays, Mail, Users, TrendingUp, AlertTriangle, Server, DollarSign, Globe, Clock, ChevronDown, ChevronRight } from "lucide-react";
+
+interface Props {
+  inputs: Inputs;
+  onUpdateCosts: (key: "sendingPlatformCost" | "enrichmentCost" | "dialerCost", value: number) => void;
+}
+
+function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`metric-card ${className}`}>{children}</div>;
+}
+
+function StatRow({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="flex justify-between items-baseline py-1.5 border-b border-border/50 last:border-0">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <div className="text-right">
+        <span className="text-sm font-semibold text-foreground">{value}</span>
+        {sub && <span className="text-xs text-muted-foreground block">{sub}</span>}
+      </div>
+    </div>
+  );
+}
+
+function RateRow({ label, adjusted, base }: { label: string; adjusted: number; base: number }) {
+  const isLower = adjusted < base;
+  return (
+    <div className="flex justify-between items-center py-2 border-b border-border/50 last:border-0">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-muted-foreground line-through">{formatPercent(base)}</span>
+        <span className={`text-sm font-semibold ${isLower ? "text-warning" : "text-success"}`}>{formatPercent(adjusted)}</span>
+      </div>
+    </div>
+  );
+}
+
+export default function OutputArea({ inputs, onUpdateCosts }: Props) {
+  const o = useMemo(() => calculate(inputs), [inputs]);
+  const scenarios = useMemo(() => ({
+    conservative: scenarioMeetings(o.monthlyEmailVolume, "conservative"),
+    moderate: scenarioMeetings(o.monthlyEmailVolume, "moderate"),
+    optimistic: scenarioMeetings(o.monthlyEmailVolume, "optimistic"),
+  }), [o.monthlyEmailVolume]);
+
+  const showWarning = o.sustainabilityAssessment.startsWith("Unsustainable") || o.sustainabilityAssessment.startsWith("Caution");
+  const isDanger = o.sustainabilityAssessment.startsWith("Unsustainable");
+
+  const [refOpen, setRefOpen] = useState(false);
+
+  return (
+    <div className="p-6 max-w-5xl mx-auto space-y-6">
+      {/* Sustainability Warning */}
+      {showWarning && (
+        <div className={isDanger ? "danger-banner" : "warning-banner"}>
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+            <div>
+              <p className="font-semibold">{o.sustainabilityAssessment}</p>
+              <p className="text-xs mt-0.5 font-normal opacity-80">{o.volumeAlignment}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hero Metric */}
+      <div className="metric-card-hero text-center animate-pulse-glow">
+        <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings Per Month</p>
+        <p className="text-6xl font-extrabold">{o.expectedMeetingsPerMonth}</p>
+        <p className="text-lg opacity-80 mt-1">{o.meetingsPerWeek.toFixed(1)} per week</p>
+      </div>
+
+      {/* Funnel */}
+      <Card>
+        <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Projected Monthly Funnel</h3>
+        <div className="space-y-1">
+          {[
+            { label: "Emails sent", value: formatNumber(o.monthlyEmailVolume), w: "100%" },
+            { label: "Opens", value: formatNumber(o.opens), w: `${Math.min(100, o.openRate * 100)}%` },
+            { label: "Replies", value: formatNumber(o.totalReplies), w: `${Math.max(5, o.replyRate * 100 * 3)}%` },
+            { label: "Positive replies", value: (o.positiveReplies).toFixed(1), w: `${Math.max(3, o.positiveReplyRate * 100)}%` },
+            { label: "Meetings booked", value: String(o.expectedMeetingsPerMonth), w: `${Math.max(2, o.meetingBookedRate * 10)}%` },
+          ].map((step, i) => (
+            <div key={i} className="funnel-step bg-primary/5" style={{ width: step.w, minWidth: "200px" }}>
+              <span className="text-sm text-foreground">{step.label}</span>
+              <span className="text-sm font-bold text-primary">{step.value}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Scenario Comparison */}
+      <Card>
+        <h3 className="section-title">Scenario Comparison</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="text-left py-2 text-muted-foreground font-medium">Metric</th>
+                <th className="text-center py-2 text-muted-foreground font-medium">Conservative</th>
+                <th className="text-center py-2 font-semibold text-primary">Moderate</th>
+                <th className="text-center py-2 text-muted-foreground font-medium">Optimistic</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                { label: "Open rate", key: "openRate" as const },
+                { label: "Reply rate", key: "replyRate" as const },
+                { label: "Positive reply %", key: "positiveRate" as const },
+                { label: "Meeting booked %", key: "meetingRate" as const },
+              ].map(row => (
+                <tr key={row.key} className="border-b border-border/50">
+                  <td className="py-1.5 text-muted-foreground">{row.label}</td>
+                  <td className="py-1.5 text-center">{formatPercent(scenarios.conservative[row.key])}</td>
+                  <td className="py-1.5 text-center font-semibold text-primary">{formatPercent(scenarios.moderate[row.key])}</td>
+                  <td className="py-1.5 text-center">{formatPercent(scenarios.optimistic[row.key])}</td>
+                </tr>
+              ))}
+              <tr className="border-b border-border/50">
+                <td className="py-1.5 text-muted-foreground">Monthly emails</td>
+                <td className="py-1.5 text-center" colSpan={3}>{formatNumber(o.monthlyEmailVolume)}</td>
+              </tr>
+              <tr className="font-semibold">
+                <td className="py-2">Meetings/month</td>
+                <td className="py-2 text-center">{scenarios.conservative.meetings}</td>
+                <td className="py-2 text-center text-primary">{scenarios.moderate.meetings}</td>
+                <td className="py-2 text-center">{scenarios.optimistic.meetings}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Derived Settings */}
+        <Card>
+          <h3 className="section-title flex items-center gap-2"><Server className="w-5 h-5 text-primary" /> Derived Settings</h3>
+          <StatRow label="Risk tolerance" value={o.risk} />
+          <StatRow label="Emails/mailbox/day" value={String(o.emailsPerMailboxPerDay)} />
+          <StatRow label="Mailboxes/domain" value="3" />
+          <StatRow label="Send days/week" value="5" />
+          <StatRow label="Weeks/month" value="4.33" />
+        </Card>
+
+        {/* Conversion Rates */}
+        <Card>
+          <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Adjusted Conversion Rates</h3>
+          <RateRow label="Open rate" adjusted={o.openRate} base={0.35} />
+          <RateRow label="Reply rate" adjusted={o.replyRate} base={0.05} />
+          <RateRow label="Positive reply %" adjusted={o.positiveReplyRate} base={0.20} />
+          <RateRow label="Meeting booked %" adjusted={o.meetingBookedRate} base={0.75} />
+        </Card>
+
+        {/* Infrastructure */}
+        <Card>
+          <h3 className="section-title flex items-center gap-2"><Mail className="w-5 h-5 text-primary" /> Infrastructure</h3>
+          <StatRow label="Domains" value={String(o.domains)} />
+          <StatRow label="Mailboxes" value={String(o.mailboxes)} />
+          <StatRow label="Daily send capacity" value={formatNumber(o.dailySendCapacity)} />
+          <StatRow label="Monthly email volume" value={formatNumber(o.monthlyEmailVolume)} />
+          <StatRow label="New contacts/month" value={formatNumber(o.newContactsPerMonth)} />
+          <StatRow label="New contacts/week" value={formatNumber(o.newContactsPerWeek)} />
+        </Card>
+
+        {/* ESP Split */}
+        <Card>
+          <h3 className="section-title flex items-center gap-2"><Server className="w-5 h-5 text-primary" /> Mailbox Split</h3>
+          <StatRow label="Google Workspace" value={String(o.googleMailboxes)} />
+          <StatRow label="Microsoft 365" value={String(o.microsoftMailboxes)} />
+          <StatRow label="Other" value={String(o.otherMailboxes)} />
+        </Card>
+      </div>
+
+      {/* Budget Breakdown */}
+      <Card>
+        <h3 className="section-title flex items-center gap-2"><DollarSign className="w-5 h-5 text-primary" /> Budget Breakdown</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="text-left py-2 text-muted-foreground font-medium">Line Item</th>
+                <th className="text-right py-2 text-muted-foreground font-medium">Unit/Mo</th>
+                <th className="text-right py-2 text-muted-foreground font-medium">Qty</th>
+                <th className="text-right py-2 text-muted-foreground font-medium">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-b border-border/50">
+                <td className="py-1.5 text-muted-foreground">Domain registration</td>
+                <td className="py-1.5 text-right">$1.17</td>
+                <td className="py-1.5 text-right">{o.domains}</td>
+                <td className="py-1.5 text-right font-medium">{formatCurrency(o.domains * 1.17)}</td>
+              </tr>
+              <tr className="border-b border-border/50">
+                <td className="py-1.5 text-muted-foreground">Mailbox hosting</td>
+                <td className="py-1.5 text-right">$4.50</td>
+                <td className="py-1.5 text-right">{o.mailboxes}</td>
+                <td className="py-1.5 text-right font-medium">{formatCurrency(o.mailboxes * 4.50)}</td>
+              </tr>
+              <tr className="border-b border-border/50">
+                <td className="py-1.5 text-muted-foreground">Warmup tool</td>
+                <td className="py-1.5 text-right">$3.00</td>
+                <td className="py-1.5 text-right">{o.mailboxes}</td>
+                <td className="py-1.5 text-right font-medium">{formatCurrency(o.mailboxes * 3.00)}</td>
+              </tr>
+              {[
+                { label: "Sending platform", key: "sendingPlatformCost" as const },
+                { label: "Enrichment/list building", key: "enrichmentCost" as const },
+                { label: "Dialer (multichannel)", key: "dialerCost" as const },
+              ].map(row => (
+                <tr key={row.key} className="border-b border-border/50">
+                  <td className="py-1.5 text-muted-foreground">{row.label}</td>
+                  <td className="py-1.5 text-right">—</td>
+                  <td className="py-1.5 text-right">1</td>
+                  <td className="py-1.5 text-right">
+                    <div className="inline-flex items-center">
+                      <span className="text-xs text-muted-foreground mr-1">$</span>
+                      <input
+                        type="number"
+                        min={0}
+                        value={inputs[row.key]}
+                        onChange={e => onUpdateCosts(row.key, Number(e.target.value))}
+                        className="w-20 text-right text-sm bg-secondary rounded px-2 py-0.5 border border-border"
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              <tr className="font-semibold border-t-2 border-border">
+                <td className="py-2" colSpan={3}>Total</td>
+                <td className="py-2 text-right">{formatCurrency(o.totalCost)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-3 flex gap-6 text-sm">
+          <div><span className="text-muted-foreground">Remaining budget:</span> <span className={`font-semibold ${o.remainingBudget < 0 ? "text-destructive" : "text-success"}`}>{formatCurrency(o.remainingBudget)}</span></div>
+          <div><span className="text-muted-foreground">Cost/meeting:</span> <span className="font-semibold">{o.expectedMeetingsPerMonth > 0 ? formatCurrency(o.costPerMeeting) : "N/A"}</span></div>
+        </div>
+      </Card>
+
+      {/* Market Size */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card>
+          <h3 className="section-title flex items-center gap-2"><Globe className="w-5 h-5 text-primary" /> Market Size (TAM/SAM)</h3>
+          <StatRow label="Companies in market (TAM)" value={formatNumber(o.companiesInMarket)} />
+          <StatRow label="Contacts/company" value={String(o.targetContactsPerCompany)} />
+          <StatRow label="Total addressable contacts" value={formatNumber(o.totalAddressableContacts)} />
+          <StatRow label="Findable emails (SAM)" value={formatNumber(o.findableEmails)} sub="~65% with verified emails" />
+        </Card>
+
+        <Card>
+          <h3 className="section-title flex items-center gap-2"><Clock className="w-5 h-5 text-primary" /> List Sustainability</h3>
+          <StatRow label="Monthly burn rate" value={formatNumber(o.newContactsPerMonth)} sub="contacts/month" />
+          <StatRow label="Months of runway" value={o.monthsOfRunway === Infinity ? "∞" : o.monthsOfRunway.toFixed(1)} />
+          <StatRow label="Recommended max/month" value={formatNumber(o.recommendedMaxPerMonth)} sub="for 12-month runway" />
+          <div className={`mt-3 rounded-lg p-3 text-sm font-medium ${isDanger ? "bg-destructive/10 text-destructive" : showWarning ? "bg-warning/10 text-warning" : "bg-success/10 text-success"}`}>
+            {o.sustainabilityAssessment}
+          </div>
+          {!showWarning && o.volumeAlignment && (
+            <p className="text-xs text-success mt-2">{o.volumeAlignment}</p>
+          )}
+        </Card>
+      </div>
+
+      {/* Reference Content */}
+      <Card>
+        <button
+          onClick={() => setRefOpen(!refOpen)}
+          className="flex items-center gap-2 w-full section-title mb-0"
+        >
+          {refOpen ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
+          Reference: Warmup Checklist & Benchmarks
+        </button>
+        {refOpen && <ReferenceContent />}
+      </Card>
+    </div>
+  );
+}
+
+function ReferenceContent() {
+  return (
+    <div className="mt-4 space-y-6 text-sm">
+      <div>
+        <h4 className="font-semibold text-foreground mb-2">Phase 1: Domain Setup (Day 0)</h4>
+        <ul className="space-y-1.5">
+          {[
+            "Purchase lookalike domains (companyname.co, company-name.com, etc.)",
+            "Point domains to your website or a landing page",
+            "Configure SPF, DKIM, and DMARC records for each domain",
+            "Create mailboxes using real-sounding names (firstname@, first.last@)",
+            "Add a professional email signature to each mailbox",
+            "Send 5-10 manual test emails from each mailbox and reply to them",
+          ].map((item, i) => (
+            <li key={i} className="flex items-start gap-2 text-muted-foreground">
+              <input type="checkbox" className="mt-0.5 rounded" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h4 className="font-semibold text-foreground mb-2">Phase 2: Warmup (Weeks 1-3)</h4>
+        <ul className="space-y-1.5">
+          {[
+            "Enable warmup tool on all mailboxes (Lemwarm, Instantly, Mailreach)",
+            "Set warmup to ramp gradually: start 5-10/day, increase by 5-10 every few days",
+            "Monitor deliverability score daily — target 90%+ before sending",
+            "Do NOT send cold emails during warmup period",
+            "Keep warmup running permanently alongside cold sends",
+          ].map((item, i) => (
+            <li key={i} className="flex items-start gap-2 text-muted-foreground">
+              <input type="checkbox" className="mt-0.5 rounded" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h4 className="font-semibold text-foreground mb-2">Phase 3: Initial Sending (Weeks 3-5)</h4>
+        <ul className="space-y-1.5">
+          {[
+            "Start at 25-50% of target daily volume",
+            "Monitor bounce rate after first 100 sends (keep below 5%)",
+            "Monitor spam complaint rate (keep below 0.3%)",
+            "Increase volume by 25% every 3-5 days",
+            "Reach full volume by end of week 4-5",
+            "Set up reply monitoring — respond within 4-6 hours",
+          ].map((item, i) => (
+            <li key={i} className="flex items-start gap-2 text-muted-foreground">
+              <input type="checkbox" className="mt-0.5 rounded" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h4 className="font-semibold text-foreground mb-2">Recommended 5-Email Sequence</h4>
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="text-left py-1.5 text-muted-foreground">Step</th>
+              <th className="text-left py-1.5 text-muted-foreground">Day</th>
+              <th className="text-left py-1.5 text-muted-foreground">Thread</th>
+              <th className="text-left py-1.5 text-muted-foreground">Notes</th>
+            </tr>
+          </thead>
+          <tbody className="text-muted-foreground">
+            <tr className="border-b border-border/50"><td className="py-1">Email 1</td><td>1</td><td>Thread 1</td><td>Personalized initial outreach</td></tr>
+            <tr className="border-b border-border/50"><td className="py-1">Email 2</td><td>3</td><td>Thread 1</td><td>Follow-up, new angle</td></tr>
+            <tr className="border-b border-border/50"><td className="py-1">Email 3</td><td>7</td><td>Thread 2</td><td>New thread, different angle</td></tr>
+            <tr className="border-b border-border/50"><td className="py-1">Email 4</td><td>14</td><td>Thread 2</td><td>Case study or result</td></tr>
+            <tr><td className="py-1">Email 5</td><td>21</td><td>Thread 3</td><td>Breakup email</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h4 className="font-semibold text-foreground mb-2">Key Benchmarks</h4>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs text-muted-foreground">
+          <div>Max emails/mailbox/day: 30-50</div>
+          <div>Max mailboxes/domain: 3-5</div>
+          <div>Min warmup period: 2-3 weeks</div>
+          <div>Max bounce rate: &lt;5%</div>
+          <div>Max spam complaint rate: &lt;0.3%</div>
+          <div>Cold email open rate: 20-45%</div>
+          <div>Cold email reply rate: 1-10%</div>
+          <div>Reply → meeting: 60-85%</div>
+        </div>
+      </div>
+    </div>
+  );
+}
