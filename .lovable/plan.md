@@ -1,38 +1,61 @@
 
 
-## Plan: Add Salesforge Subscription to Budget Breakdown
+## Plan: AI-Powered ICP Builder with Multi-Segment Support
 
-### Problem
-The budget breakdown only includes Mailforge domain/mailbox costs and Warmforge warmup costs. It does not include the Salesforge sending platform subscription, which is required to actually send emails. The "Sending platform" line item defaults to $0 and is manually editable, but it should auto-calculate based on the volume the calculator recommends.
+### Summary
+Replace the rigid dropdown-based ICP section with an AI-first ICP builder. The user provides a website URL and/or business description, and the AI generates comprehensive, multi-segment ICP profiles (e.g., B2C + B2B), each with specific title keywords, seniority levels, industry verticals, company sizes, and estimated market sizes. The dropdown fields are removed entirely. The calculator uses the AI-generated ICP data for market sizing.
 
-### Salesforge Pricing (from their website)
-- **Pro**: $40/mo — 5,000 emails/mo, 1,000 active contacts
-- **Growth**: $80/mo — 50,000 emails/mo, 10,000 active contacts
-- Volumes above Growth plan limits require purchasing additional credit packs
+### New ICP Data Model
+
+The AI will return an array of **buyer segments**, each containing:
+- **Segment name** (e.g., "B2B — Churches & Religious Institutions", "B2C — Individual Christians")
+- **Segment type**: B2B or B2C
+- **Industry vertical** (free text, not a fixed dropdown)
+- **Company size range** (mapped to closest bracket for calculations)
+- **Geography**
+- **Target titles/keywords** (array, e.g., ["Pastor", "Youth Minister", "Church Administrator"])
+- **Seniority level** (mapped for calculations)
+- **Estimated TAM** (companies or individuals in this segment)
+- **Reasoning** for this segment
+
+The user picks which segment to plan around, or can manually edit any field the AI generated.
 
 ### Changes
 
-**1. `src/lib/calculations.ts`**
-- Add a function `getSalesforgePlanCost(monthlyEmailVolume, activeContacts)` that returns the recommended plan name and cost:
-  - If volume fits Pro limits (≤5,000 emails, ≤1,000 active contacts): $40/mo
-  - If volume fits Growth limits (≤50,000 emails, ≤10,000 active contacts): $80/mo
-  - Above Growth: $80 base + estimated overage (additional credit packs) — show a note that custom pricing may apply
-- Replace `i.sendingPlatformCost` in the `totalCost` calculation with the auto-calculated Salesforge cost
-- Add `salesforgePlan` (string) and `salesforgeCost` (number) to the output
-- Remove `sendingPlatformCost` from user-editable inputs (it becomes auto-calculated)
+**1. `src/lib/types.ts`**
+- Add `ICPSegment` interface with fields: `name`, `type` (B2B/B2C), `industry`, `companySize`, `geography`, `titleKeywords` (string[]), `seniority`, `estimatedTAM`, `reasoning`
+- Replace `industry`, `companySize`, `geography`, `department`, `seniority` on `Inputs` with `icpSegments: ICPSegment[]` and `activeSegmentIndex: number`
+- Update `DEFAULT_INPUTS` with an empty segments array and a fallback default segment
 
-**2. `src/lib/types.ts`**
-- Remove `sendingPlatformCost` from `Inputs` and `DEFAULT_INPUTS`
-- Add `salesforgePlan: string` and `salesforgeCost: number` to `Outputs`
+**2. `supabase/functions/suggest-icp/index.ts`**
+- Rewrite the prompt to ask the AI to identify **all relevant buyer segments** (B2B and B2C)
+- For each segment, return title keywords, seniority, industry, company size, geography, and estimated TAM
+- Update the tool-calling schema to return an array of segments
+- Scrape more website content (increase from 3000 to 5000 chars)
 
-**3. `src/components/OutputArea.tsx`**
-- Replace the editable "Sending platform" row with a fixed "Salesforge (Plan Name)" row showing the auto-calculated subscription cost
-- Keep enrichment and dialer as editable
-- If volume exceeds Growth plan limits, show a note suggesting the user contact Salesforge for custom pricing
+**3. `src/components/InputSidebar.tsx`**
+- Remove all ICP dropdown fields (industry, companySize, geography, department, seniority)
+- Keep the AI Assist section (website URL + business description + Suggest button) as the **primary** ICP input
+- After AI returns segments, display them as selectable cards showing segment name, type, title keywords, and key details
+- Allow the user to select which segment to use for planning
+- Allow inline editing of any AI-generated field (title keywords as tag chips, other fields as editable text/dropdowns)
+- Add "Regenerate" button to re-run AI analysis
+- Keep a manual "Add segment" option for users who want to skip AI
 
-**4. `src/components/InputSidebar.tsx`**
-- Remove the `sendingPlatformCost` input field if it exists in the sidebar
+**4. `src/lib/calculations.ts` + `src/lib/lookupTables.ts`**
+- Update `getMarketSize()` to work with the new `ICPSegment` data
+- Use `estimatedTAM` from the AI when available, fall back to lookup tables when the segment maps to known categories
+- Map `titleKeywords` length and seniority to contacts-per-company estimates
+- Keep existing lookup tables as fallback/validation
 
-**5. `src/pages/Index.tsx`**
-- Remove `sendingPlatformCost` from the `handleCostUpdate` handler
+**5. `src/components/OutputArea.tsx`**
+- Update Market Size card to show the active segment name, title keywords, and AI-estimated TAM
+- Show which segment is being used for the current calculation
+
+### Technical Details
+
+- The edge function prompt will instruct the AI to think about the company's products/services and identify distinct buyer personas, including both B2B and B2C where applicable
+- Each segment gets its own estimated addressable market, so the calculator can show realistic numbers per segment
+- Title keywords replace the generic "department" dropdown, giving much more targeted outreach guidance
+- The AI tool-calling schema ensures structured, parseable output
 
