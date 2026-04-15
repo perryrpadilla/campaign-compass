@@ -432,12 +432,12 @@ export default function InputSidebar({ inputs, onChange }: Props) {
           ))}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 text-secondary-foreground">
           <Button
             onClick={addManualSegment}
             size="sm"
             variant="outline"
-            className="flex-1 text-xs border-sidebar-border text-sidebar-foreground"
+            className="flex-1 text-xs border-sidebar-border text-sidebar"
           >
             <Plus className="w-3 h-3 mr-1" /> Add Segment
           </Button>
