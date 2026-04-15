@@ -2,10 +2,10 @@ import type { Inputs, Outputs, RiskTolerance } from "./types";
 import { companyCountTable, geographyMultiplier, contactsPerCompanyTable, departmentMultiplier } from "./lookupTables";
 
 const MAILBOXES_PER_DOMAIN = 3;
-const MAILFORGE_DOMAIN_COST = 1.17;   // $14/yr ≈ $1.17/mo
-const MAILFORGE_MAILBOX_COST = 3.00;  // $3/mo per mailbox
-const WARMFORGE_COST = 3.00;          // $3/mo per mailbox
-const COST_PER_DOMAIN_UNIT = MAILFORGE_DOMAIN_COST + MAILBOXES_PER_DOMAIN * (MAILFORGE_MAILBOX_COST + WARMFORGE_COST); // $19.17
+const MAILFORGE_DOMAIN_COST = 1.17;
+const MAILFORGE_MAILBOX_COST = 3.00;
+const WARMFORGE_COST = 3.00;
+const COST_PER_DOMAIN_UNIT = MAILFORGE_DOMAIN_COST + MAILBOXES_PER_DOMAIN * (MAILFORGE_MAILBOX_COST + WARMFORGE_COST);
 const SEND_DAYS_PER_WEEK = 5;
 const WEEKS_PER_MONTH = 4.33;
 
@@ -29,40 +29,15 @@ function getRisk(i: Inputs): RiskTolerance {
   return (i.companyStage === "Growth" || i.companyStage === "Established") ? "Aggressive" : "Moderate";
 }
 
-export function calculate(i: Inputs): Outputs {
-  const risk = getRisk(i);
-  const epd = emailsPerDay[risk];
-
-  // Infrastructure
-  const domains = Math.max(1, Math.floor(i.budget / COST_PER_DOMAIN_UNIT));
-  const mailboxes = domains * MAILBOXES_PER_DOMAIN;
-  const dailySendCapacity = mailboxes * epd;
-  const monthlyEmailVolume = Math.round(dailySendCapacity * SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH);
-  const attrition = i.attritionRate / 100;
-  const newContactsPerMonth = Math.floor(monthlyEmailVolume / i.sequenceSteps * (1 - attrition));
-  const newContactsPerWeek = Math.floor(newContactsPerMonth / WEEKS_PER_MONTH);
-
-  // Conversion rates
+function getConversionRates(i: Inputs) {
   const openRate = 0.35 * stageMultipliers[i.companyStage] * messagingOpenMultipliers[i.messaging];
   const replyRate = 0.05 * experienceMultipliers[i.experience] * stageMultipliers[i.companyStage] * pmfMultipliers[i.pmf] * messagingMultipliers[i.messaging];
   const positiveReplyRate = 0.20 * experiencePositiveMultipliers[i.experience] * clientPositiveMultipliers[i.clientCount] * pmfMultipliers[i.pmf] * messagingPositiveMultipliers[i.messaging];
   const meetingBookedRate = 0.75 * experienceMeetingMultipliers[i.experience] * clientMeetingMultipliers[i.clientCount];
+  return { openRate, replyRate, positiveReplyRate, meetingBookedRate };
+}
 
-  // Projected output
-  const opens = Math.round(monthlyEmailVolume * openRate);
-  const totalReplies = Math.round(monthlyEmailVolume * replyRate);
-  const positiveReplies = totalReplies * positiveReplyRate;
-  const expectedMeetingsPerMonth = Math.floor(positiveReplies * meetingBookedRate);
-  const meetingsPerWeek = positiveReplies * meetingBookedRate / WEEKS_PER_MONTH;
-
-
-  // Budget
-  const infrastructureCost = domains * MAILFORGE_DOMAIN_COST + mailboxes * MAILFORGE_MAILBOX_COST + mailboxes * WARMFORGE_COST;
-  const totalCost = infrastructureCost + i.sendingPlatformCost + i.enrichmentCost + i.dialerCost;
-  const remainingBudget = i.budget - totalCost;
-  const costPerMeeting = expectedMeetingsPerMonth > 0 ? infrastructureCost / expectedMeetingsPerMonth : 0;
-
-  // TAM/SAM
+function getMarketSize(i: Inputs) {
   const companiesUS = companyCountTable[i.industry][i.companySize];
   const companiesInMarket = Math.round(companiesUS * geographyMultiplier[i.geography]);
   const contactsPerCo = contactsPerCompanyTable[i.seniority][i.companySize];
@@ -70,11 +45,16 @@ export function calculate(i: Inputs): Outputs {
   const targetContactsPerCompany = Math.max(1, Math.round(contactsPerCo * deptMult));
   const totalAddressableContacts = companiesInMarket * targetContactsPerCompany;
   const findableEmails = Math.round(totalAddressableContacts * 0.65);
+  return { companiesInMarket, targetContactsPerCompany, totalAddressableContacts, findableEmails };
+}
 
-  // Sustainability
+function computeInfraCost(domains: number, mailboxes: number) {
+  return domains * MAILFORGE_DOMAIN_COST + mailboxes * MAILFORGE_MAILBOX_COST + mailboxes * WARMFORGE_COST;
+}
+
+function computeSustainability(newContactsPerMonth: number, findableEmails: number) {
   const monthsOfRunway = newContactsPerMonth > 0 ? findableEmails / newContactsPerMonth : Infinity;
   const recommendedMaxPerMonth = Math.round(findableEmails / 12);
-
   let sustainabilityAssessment: string;
   if (monthsOfRunway >= 24) sustainabilityAssessment = "Sustainable long-term";
   else if (monthsOfRunway >= 12) sustainabilityAssessment = "Sustainable for 1+ year. Plan list refresh.";
@@ -85,15 +65,113 @@ export function calculate(i: Inputs): Outputs {
     ? "Your send volume fits your market."
     : "Your budget drives more volume than your market can sustain. Reduce budget or expand ICP.";
 
+  return { monthsOfRunway, recommendedMaxPerMonth, sustainabilityAssessment, volumeAlignment };
+}
+
+function buildOutputs(
+  i: Inputs,
+  risk: RiskTolerance,
+  epd: number,
+  domains: number,
+  mailboxes: number,
+  monthlyEmailVolume: number,
+  rates: ReturnType<typeof getConversionRates>,
+  market: ReturnType<typeof getMarketSize>,
+  extras?: Partial<Outputs>,
+): Outputs {
+  const dailySendCapacity = mailboxes * epd;
+  const attrition = i.attritionRate / 100;
+  const newContactsPerMonth = Math.floor(monthlyEmailVolume / i.sequenceSteps * (1 - attrition));
+  const newContactsPerWeek = Math.floor(newContactsPerMonth / WEEKS_PER_MONTH);
+
+  const opens = Math.round(monthlyEmailVolume * rates.openRate);
+  const totalReplies = Math.round(monthlyEmailVolume * rates.replyRate);
+  const positiveReplies = totalReplies * rates.positiveReplyRate;
+  const expectedMeetingsPerMonth = Math.floor(positiveReplies * rates.meetingBookedRate);
+  const meetingsPerWeek = positiveReplies * rates.meetingBookedRate / WEEKS_PER_MONTH;
+
+  const infrastructureCost = computeInfraCost(domains, mailboxes);
+  const totalCost = infrastructureCost + i.sendingPlatformCost + i.enrichmentCost + i.dialerCost;
+  const remainingBudget = i.budget - totalCost;
+  const costPerMeeting = expectedMeetingsPerMonth > 0 ? infrastructureCost / expectedMeetingsPerMonth : 0;
+
+  const sustainability = computeSustainability(newContactsPerMonth, market.findableEmails);
+
   return {
     risk, emailsPerMailboxPerDay: epd, domains, mailboxes, dailySendCapacity, monthlyEmailVolume,
-    newContactsPerMonth, newContactsPerWeek, openRate, replyRate, positiveReplyRate, meetingBookedRate,
+    newContactsPerMonth, newContactsPerWeek,
+    ...rates,
     opens, totalReplies, positiveReplies, expectedMeetingsPerMonth, meetingsPerWeek,
-    
     infrastructureCost, totalCost, remainingBudget, costPerMeeting,
-    companiesInMarket, totalAddressableContacts, findableEmails, targetContactsPerCompany,
-    monthsOfRunway, recommendedMaxPerMonth, sustainabilityAssessment, volumeAlignment,
+    ...market, ...sustainability,
+    ...extras,
   };
+}
+
+// Reverse funnel: from meeting goal to infrastructure
+function reverseFromMeetings(meetingGoal: number, rates: ReturnType<typeof getConversionRates>, epd: number, i: Inputs) {
+  const positiveRepliesNeeded = Math.ceil(meetingGoal / rates.meetingBookedRate);
+  const totalRepliesNeeded = Math.ceil(positiveRepliesNeeded / rates.positiveReplyRate);
+  const emailsNeededPerMonth = Math.ceil(totalRepliesNeeded / rates.replyRate);
+  const emailsPerWeek = Math.ceil(emailsNeededPerMonth / WEEKS_PER_MONTH);
+  const emailsPerDayNeeded = Math.ceil(emailsPerWeek / SEND_DAYS_PER_WEEK);
+  const mailboxesNeeded = Math.max(1, Math.ceil(emailsPerDayNeeded / epd));
+  const domainsNeeded = Math.max(1, Math.ceil(mailboxesNeeded / MAILBOXES_PER_DOMAIN));
+  // Recalculate actual mailboxes to be consistent
+  const actualMailboxes = domainsNeeded * MAILBOXES_PER_DOMAIN;
+  const actualDailyCapacity = actualMailboxes * epd;
+  const actualMonthlyVolume = Math.round(actualDailyCapacity * SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH);
+  return { domains: domainsNeeded, mailboxes: actualMailboxes, monthlyEmailVolume: actualMonthlyVolume };
+}
+
+export function calculate(i: Inputs): Outputs {
+  const risk = getRisk(i);
+  const epd = emailsPerDay[risk];
+  const rates = getConversionRates(i);
+  const market = getMarketSize(i);
+
+  if (i.mode === "budget") {
+    const domains = Math.max(1, Math.floor(i.budget / COST_PER_DOMAIN_UNIT));
+    const mailboxes = domains * MAILBOXES_PER_DOMAIN;
+    const monthlyEmailVolume = Math.round(mailboxes * epd * SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH);
+    return buildOutputs(i, risk, epd, domains, mailboxes, monthlyEmailVolume, rates, market);
+  }
+
+  if (i.mode === "meetings") {
+    const infra = reverseFromMeetings(i.meetingGoal, rates, epd, i);
+    return buildOutputs(i, risk, epd, infra.domains, infra.mailboxes, infra.monthlyEmailVolume, rates, market);
+  }
+
+  if (i.mode === "revenue") {
+    const dealsNeeded = Math.ceil(i.revenueTarget / i.averageDealSize);
+    const meetingsNeededYear = Math.ceil(dealsNeeded / (i.closeRate / 100));
+    const meetingsPerMonthNeeded = Math.ceil(meetingsNeededYear / 12);
+    const revenuePerMeeting = meetingsNeededYear > 0 ? i.revenueTarget / meetingsNeededYear : 0;
+    const pipelineValueNeeded = Math.round(i.revenueTarget / (i.closeRate / 100));
+
+    const infra = reverseFromMeetings(meetingsPerMonthNeeded, rates, epd, i);
+    return buildOutputs(i, risk, epd, infra.domains, infra.mailboxes, infra.monthlyEmailVolume, rates, market, {
+      dealsNeeded, meetingsNeededYear, meetingsPerMonthNeeded, revenuePerMeeting, pipelineValueNeeded,
+    });
+  }
+
+  // List mode
+  const contactsPerMonth = Math.floor(i.totalContacts / i.campaignDuration);
+  const contactsPerWeek = Math.floor(contactsPerMonth / WEEKS_PER_MONTH);
+  const attrition = i.attritionRate / 100;
+  const emailsPerMonth = Math.round(contactsPerMonth * i.sequenceSteps / (1 - attrition));
+  const emailsPerDayNeeded = Math.ceil(emailsPerMonth / (SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH));
+  const mailboxesNeeded = Math.max(1, Math.ceil(emailsPerDayNeeded / epd));
+  const domainsNeeded = Math.max(1, Math.ceil(mailboxesNeeded / MAILBOXES_PER_DOMAIN));
+  const actualMailboxes = domainsNeeded * MAILBOXES_PER_DOMAIN;
+  const actualMonthlyVolume = Math.round(actualMailboxes * epd * SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH);
+
+  const monthlyMeetings = contactsPerMonth * rates.replyRate * rates.positiveReplyRate * rates.meetingBookedRate;
+  const totalMeetingsOverCampaign = Math.floor(monthlyMeetings * i.campaignDuration);
+
+  return buildOutputs(i, risk, epd, domainsNeeded, actualMailboxes, actualMonthlyVolume, rates, market, {
+    contactsPerMonth, contactsPerWeek, totalMeetingsOverCampaign, campaignDuration: i.campaignDuration,
+  });
 }
 
 export function scenarioMeetings(monthlyEmails: number, scenario: "conservative" | "moderate" | "optimistic"): { openRate: number; replyRate: number; positiveRate: number; meetingRate: number; meetings: number } {
