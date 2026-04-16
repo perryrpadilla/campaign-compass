@@ -349,7 +349,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
           <StatRow label="Mailboxes" value={String(o.mailboxes)} />
           <StatRow label="Daily send capacity" value={formatNumber(o.dailySendCapacity)} />
           <StatRow label={`${periodLabel[timePeriod]} email volume`} value={formatNumber(o.monthlyEmailVolume * mult)} />
-          <StatRow label={`New contacts/${pLabel.slice(0, -2)}` + (timePeriod === "monthly" ? "onth" : timePeriod === "quarterly" ? "uarter" : "ear")} value={formatNumber(o.newContactsPerMonth * mult)} />
+          <StatRow label={`New contacts/${timePeriod === "monthly" ? "month" : timePeriod === "quarterly" ? "quarter" : "year"}`} value={formatNumber(o.newContactsPerMonth * mult)} />
           <p className="text-xs text-muted-foreground mt-3 bg-secondary/50 rounded-lg p-2">💡 Powered by the <span className="font-semibold text-foreground">Salesforge</span> ecosystem — <span className="font-semibold text-foreground">Mailforge</span> for domains &amp; mailboxes, <span className="font-semibold text-foreground">Warmforge</span> for warmup.</p>
         </Card>
 
