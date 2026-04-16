@@ -290,14 +290,14 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
 
       {/* Funnel */}
       <Card>
-        <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Projected Monthly Funnel</h3>
+        <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Projected {periodLabel[timePeriod]} Funnel</h3>
         <div className="space-y-1">
           {(() => {
-            const emails = o.monthlyEmailVolume;
+            const emails = o.monthlyEmailVolume * mult;
             const opens = Math.round(emails * activeScenario.openRate);
             const replies = Math.round(emails * activeScenario.replyRate);
             const positiveReplies = emails * activeScenario.replyRate * activeScenario.positiveRate;
-            const meetings = activeScenario.meetings;
+            const meetings = activeScenario.meetings * mult;
 
             const steps = [
               { label: "Emails sent", num: emails, value: formatNumber(emails) },
@@ -307,11 +307,10 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
               { label: "Meetings booked", num: meetings, value: String(meetings) },
             ];
 
-            // Use log scale relative to max so bars are visually distinct
             const maxLog = Math.log10(Math.max(emails, 1));
             return steps.map((step, i) => {
               const pct = maxLog > 0 ? (Math.log10(Math.max(step.num, 1)) / maxLog) * 100 : 100;
-              const width = Math.max(20, pct); // 20% minimum so labels fit
+              const width = Math.max(20, pct);
               return (
                 <div key={i} className="funnel-step bg-primary/5" style={{ width: `${width}%` }}>
                   <span className="text-sm text-foreground">{step.label}</span>
