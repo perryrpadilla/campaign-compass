@@ -4,7 +4,13 @@ import { calculate, scenarioMeetings } from "@/lib/calculations";
 import { formatNumber, formatCurrency, formatPercent } from "@/lib/formatters";
 import { CalendarDays, Mail, Users, TrendingUp, AlertTriangle, Server, DollarSign, Globe, Clock, ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
 
-interface Props {
+type TimePeriod = "monthly" | "quarterly" | "yearly";
+const periodMultiplier: Record<TimePeriod, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+const periodLabel: Record<TimePeriod, string> = { monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
+const TimePeriodContext = createContext<TimePeriod>("monthly");
+function useTimePeriod() { return useContext(TimePeriodContext); }
+function usePeriodMultiplier() { return periodMultiplier[useTimePeriod()]; }
+
   inputs: Inputs;
   onUpdateCosts: (key: "enrichmentCost" | "dialerCost", value: number) => void;
 }
