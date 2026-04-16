@@ -235,7 +235,7 @@ export function calculate(i: Inputs): Outputs {
   const actualMonthlyVolume = Math.round(actualMailboxes * epd * SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH);
 
   const monthlyMeetings = contactsPerMonth * rates.replyRate * rates.positiveReplyRate * rates.meetingBookedRate;
-  const totalMeetingsOverCampaign = Math.floor(monthlyMeetings * i.campaignDuration);
+  const totalMeetingsOverCampaign = monthlyMeetings * i.campaignDuration;
 
   return buildOutputs(i, risk, epd, domainsNeeded, actualMailboxes, actualMonthlyVolume, rates, market, {
     contactsPerMonth, contactsPerWeek, totalMeetingsOverCampaign, campaignDuration: i.campaignDuration,

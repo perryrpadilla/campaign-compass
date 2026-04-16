@@ -15,6 +15,12 @@ function formatMeetings(n: number): string {
   if (n >= 1) return n.toFixed(1);
   return n.toFixed(2);
 }
+function formatSmart(n: number): string {
+  if (n >= 10) return formatNumber(Math.round(n));
+  if (n >= 1) return n.toFixed(1);
+  if (n === 0) return "0";
+  return n.toFixed(2);
+}
 
 interface Props {
   inputs: Inputs;
