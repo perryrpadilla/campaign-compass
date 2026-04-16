@@ -38,9 +38,12 @@ function HeroMetric({ inputs, o, meetings, meetingsPerWeek }: { inputs: Inputs; 
   if (inputs.mode === "budget") {
     return (
       <div className="metric-card-hero text-center animate-pulse-glow">
-        <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings Per Month</p>
-        <p className="text-6xl font-extrabold">{meetings}</p>
-        <p className="text-lg opacity-80 mt-1">{meetingsPerWeek.toFixed(1)} per week</p>
+        <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings</p>
+        <p className="text-6xl font-extrabold">{meetings}<span className="text-2xl font-medium opacity-70"> / mo</span></p>
+        <div className="flex justify-center gap-6 text-lg opacity-80 mt-2">
+          <span>{(meetings * 3)} per quarter</span>
+          <span>{(meetings * 12)} per year</span>
+        </div>
       </div>
     );
   }
