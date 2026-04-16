@@ -109,6 +109,7 @@ export interface Outputs {
 
 export const DEFAULT_INPUTS: Inputs = {
   mode: "budget",
+  scenario: "moderate",
   budget: 500,
   experience: "Intermediate",
   companyStage: "Early-stage",
