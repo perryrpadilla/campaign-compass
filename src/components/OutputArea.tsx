@@ -404,16 +404,13 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
         </div>
       )}
 
-      {/* Reference Content */}
+      {/* Action Plan & Checklist */}
       <Card>
-        <button
-          onClick={() => setRefOpen(!refOpen)}
-          className="flex items-center gap-2 w-full section-title mb-0"
-        >
-          {refOpen ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-          Reference: Warmup Checklist & Benchmarks
-        </button>
-        {refOpen && <ReferenceContent />}
+        <h3 className="section-title flex items-center gap-2">
+          <ListChecks className="w-5 h-5 text-primary" />
+          Action Plan & Checklist
+        </h3>
+        <ReferenceContent />
       </Card>
     </div>
     </TimePeriodContext.Provider>
