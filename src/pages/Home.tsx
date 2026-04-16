@@ -469,6 +469,35 @@ export default function Home() {
                 <SelectField label="Found product-market fit?" helper="Repeatable demand and strong retention?" value={form.pmf} options={["Yes", "No", "Not sure"]} onChange={v => set("pmf", v)} placeholder="Select..." />
               </div>
               <SelectField label="Have strong messaging?" helper="Clear value prop you've tested?" value={form.messaging} options={["Yes", "No", "Not sure"]} onChange={v => set("messaging", v)} placeholder="Select..." />
+
+              <div className="mt-2">
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Forecast scenario</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { key: "conservative", label: "Conservative", desc: "Cautious estimates" },
+                    { key: "moderate", label: "Moderate", desc: "Realistic baseline" },
+                    { key: "optimistic", label: "Optimistic", desc: "Best-case outcome" },
+                  ] as const).map(s => {
+                    const active = form.scenario === s.key;
+                    return (
+                      <button
+                        key={s.key}
+                        type="button"
+                        onClick={() => set("scenario", s.key)}
+                        className={`flex flex-col items-start gap-0.5 rounded-lg p-3 text-left text-xs transition-all border ${
+                          active
+                            ? "bg-primary/5 border-primary text-primary shadow-sm"
+                            : "bg-background border-border text-muted-foreground hover:border-primary/30 hover:bg-muted/30"
+                        }`}
+                      >
+                        <span className="font-semibold">{s.label}</span>
+                        <span className="text-[10px] opacity-70 leading-tight">{s.desc}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-xs mt-1 block text-muted-foreground">How aggressively to project conversion rates.</span>
+              </div>
             </div>
           </Section>
         )}
