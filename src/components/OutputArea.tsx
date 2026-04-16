@@ -311,7 +311,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
               { label: "Opens", num: opens, value: formatNumber(opens) },
               { label: "Replies", num: replies, value: formatNumber(replies) },
               { label: "Positive replies", num: positiveReplies, value: positiveReplies.toFixed(1) },
-              { label: "Meetings booked", num: meetings, value: String(meetings) },
+              { label: "Meetings booked", num: meetings, value: formatMeetings(meetings) },
             ];
 
             const maxLog = Math.log10(Math.max(emails, 1));
