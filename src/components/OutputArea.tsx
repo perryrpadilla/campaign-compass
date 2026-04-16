@@ -2,7 +2,7 @@ import { useMemo, useState, createContext, useContext } from "react";
 import type { Inputs, Outputs } from "@/lib/types";
 import { calculate, scenarioMeetings } from "@/lib/calculations";
 import { formatNumber, formatCurrency, formatPercent } from "@/lib/formatters";
-import { CalendarDays, Mail, Users, TrendingUp, AlertTriangle, Server, DollarSign, Globe, Clock, ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
+import { CalendarDays, Mail, Users, TrendingUp, AlertTriangle, Server, DollarSign, Globe, Clock, ChevronDown, ChevronRight, RotateCcw, Printer, ListChecks } from "lucide-react";
 
 type TimePeriod = "monthly" | "quarterly" | "yearly";
 const periodMultiplier: Record<TimePeriod, number> = { monthly: 1, quarterly: 3, yearly: 12 };
@@ -225,14 +225,23 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
 
   const selectedScenario = inputs.scenario;
   const activeScenario = scenarios[selectedScenario];
-  const [refOpen, setRefOpen] = useState(false);
   const [timePeriod, setTimePeriod] = useState<TimePeriod>("monthly");
   const mult = periodMultiplier[timePeriod];
   const pLabel = periodLabel[timePeriod].toLowerCase();
 
   return (
     <TimePeriodContext.Provider value={timePeriod}>
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="p-6 max-w-5xl mx-auto space-y-6 print-area">
+
+      {/* Print button */}
+      <div className="flex justify-end no-print">
+        <button
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 text-sm font-medium bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors shadow-sm"
+        >
+          <Printer className="w-4 h-4" /> Print / Save as PDF
+        </button>
+      </div>
 
       {/* Sustainability Warning */}
       {showWarning && inputs.mode !== "list" && (
@@ -395,16 +404,13 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
         </div>
       )}
 
-      {/* Reference Content */}
+      {/* Action Plan & Checklist */}
       <Card>
-        <button
-          onClick={() => setRefOpen(!refOpen)}
-          className="flex items-center gap-2 w-full section-title mb-0"
-        >
-          {refOpen ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-          Reference: Warmup Checklist & Benchmarks
-        </button>
-        {refOpen && <ReferenceContent />}
+        <h3 className="section-title flex items-center gap-2">
+          <ListChecks className="w-5 h-5 text-primary" />
+          Action Plan & Checklist
+        </h3>
+        <ReferenceContent />
       </Card>
     </div>
     </TimePeriodContext.Provider>

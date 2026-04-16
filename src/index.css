@@ -116,3 +116,42 @@
     @apply relative flex items-center justify-between p-3 rounded-lg;
   }
 }
+
+@media print {
+  .no-print,
+  aside,
+  nav {
+    display: none !important;
+  }
+
+  body, html {
+    background: white !important;
+  }
+
+  .print-area {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .metric-card,
+  .metric-card-hero {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+    border: 1px solid #e5e7eb !important;
+  }
+
+  .metric-card-hero {
+    background: #f3f4f6 !important;
+    color: #111827 !important;
+  }
+
+  .animate-pulse-glow {
+    animation: none !important;
+  }
+
+  @page {
+    margin: 0.5in;
+  }
+}
