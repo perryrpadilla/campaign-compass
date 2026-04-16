@@ -1,8 +1,15 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, createContext, useContext } from "react";
 import type { Inputs, Outputs } from "@/lib/types";
 import { calculate, scenarioMeetings } from "@/lib/calculations";
 import { formatNumber, formatCurrency, formatPercent } from "@/lib/formatters";
 import { CalendarDays, Mail, Users, TrendingUp, AlertTriangle, Server, DollarSign, Globe, Clock, ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
+
+type TimePeriod = "monthly" | "quarterly" | "yearly";
+const periodMultiplier: Record<TimePeriod, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+const periodLabel: Record<TimePeriod, string> = { monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
+const TimePeriodContext = createContext<TimePeriod>("monthly");
+function useTimePeriod() { return useContext(TimePeriodContext); }
+function usePeriodMultiplier() { return periodMultiplier[useTimePeriod()]; }
 
 interface Props {
   inputs: Inputs;
@@ -34,22 +41,26 @@ function RateRow({ label, value }: { label: string; value: number }) {
   );
 }
 
-function HeroMetric({ inputs, o, meetings, meetingsPerWeek }: { inputs: Inputs; o: Outputs; meetings: number; meetingsPerWeek: number }) {
+function HeroMetric({ inputs, o, meetings, meetingsPerWeek, timePeriod, onTimePeriodChange }: { inputs: Inputs; o: Outputs; meetings: number; meetingsPerWeek: number; timePeriod: TimePeriod; onTimePeriodChange: (p: TimePeriod) => void }) {
   if (inputs.mode === "budget") {
+    const periods: TimePeriod[] = ["monthly", "quarterly", "yearly"];
     return (
       <div className="metric-card-hero animate-pulse-glow grid grid-cols-3 divide-x divide-white/20">
-        <div className="text-center py-4 px-2">
-          <p className="text-sm uppercase tracking-wider opacity-70 mb-1">Monthly</p>
-          <p className="text-5xl font-extrabold">{meetings}</p>
-        </div>
-        <div className="text-center py-4 px-2">
-          <p className="text-sm uppercase tracking-wider opacity-70 mb-1">Quarterly</p>
-          <p className="text-5xl font-extrabold">{meetings * 3}</p>
-        </div>
-        <div className="text-center py-4 px-2">
-          <p className="text-sm uppercase tracking-wider opacity-70 mb-1">Yearly</p>
-          <p className="text-5xl font-extrabold">{meetings * 12}</p>
-        </div>
+        {periods.map(p => {
+          const mult = periodMultiplier[p];
+          const isSelected = timePeriod === p;
+          return (
+            <button
+              key={p}
+              onClick={() => onTimePeriodChange(p)}
+              className={`text-center py-4 px-2 transition-all ${isSelected ? "bg-white/10 scale-105" : "opacity-60 hover:opacity-90 hover:bg-white/5"}`}
+            >
+              <p className="text-sm uppercase tracking-wider opacity-70 mb-1">{periodLabel[p]}</p>
+              <p className="text-5xl font-extrabold">{meetings * mult}</p>
+              {isSelected && <p className="text-xs mt-1 opacity-60">● Selected</p>}
+            </button>
+          );
+        })}
       </div>
     );
   }
@@ -93,6 +104,8 @@ interface BudgetLineItem {
 }
 
 function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outputs; onUpdateCosts: Props["onUpdateCosts"] }) {
+  const tp = useTimePeriod();
+  const m = periodMultiplier[tp];
   const rows: BudgetLineItem[] = [
     { label: "Mailforge domains", defaultUnit: 1.17, defaultQty: o.domains },
     { label: "Mailforge mailboxes", defaultUnit: 3.00, defaultQty: o.mailboxes },
@@ -115,12 +128,12 @@ function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outp
 
   const resetOverrides = () => setOverrides({});
 
-  const grandTotal = rows.reduce((sum, _, i) => sum + getTotal(i), 0);
+  const grandTotal = rows.reduce((sum, _, i) => sum + getTotal(i), 0) * m;
 
   return (
     <Card>
       <div className="flex items-center justify-between mb-1">
-        <h3 className="section-title flex items-center gap-2 mb-0"><DollarSign className="w-5 h-5 text-primary" /> Budget Breakdown</h3>
+        <h3 className="section-title flex items-center gap-2 mb-0"><DollarSign className="w-5 h-5 text-primary" /> {periodLabel[tp]} Budget Breakdown</h3>
         {hasOverrides && (
           <button onClick={resetOverrides} className="flex items-center gap-1 text-xs text-primary hover:underline">
             <RotateCcw className="w-3 h-3" /> Reset to defaults
@@ -163,7 +176,7 @@ function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outp
                     className="w-16 text-right text-sm bg-secondary rounded px-2 py-0.5 border border-border"
                   />
                 </td>
-                <td className="py-1.5 text-right font-medium">{formatCurrency(getTotal(i))}</td>
+                <td className="py-1.5 text-right font-medium">{formatCurrency(getTotal(i) * m)}</td>
               </tr>
             ))}
             {o.salesforgePlan === "Growth+" && (
@@ -180,9 +193,9 @@ function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outp
       </div>
       <div className="mt-3 flex gap-6 text-sm">
         {inputs.mode === "budget" && (
-          <div><span className="text-muted-foreground">Remaining budget:</span> <span className={`font-semibold ${(inputs.budget - grandTotal) < 0 ? "text-destructive" : "text-success"}`}>{formatCurrency(inputs.budget - grandTotal)}</span></div>
+          <div><span className="text-muted-foreground">Remaining budget:</span> <span className={`font-semibold ${(inputs.budget * m - grandTotal) < 0 ? "text-destructive" : "text-success"}`}>{formatCurrency(inputs.budget * m - grandTotal)}</span></div>
         )}
-        <div><span className="text-muted-foreground">Cost/meeting:</span> <span className="font-semibold">{o.expectedMeetingsPerMonth > 0 ? formatCurrency(grandTotal / o.expectedMeetingsPerMonth) : "N/A"}</span></div>
+        <div><span className="text-muted-foreground">Cost/meeting:</span> <span className="font-semibold">{o.expectedMeetingsPerMonth * m > 0 ? formatCurrency(grandTotal / (o.expectedMeetingsPerMonth * m)) : "N/A"}</span></div>
       </div>
     </Card>
   );
@@ -208,8 +221,12 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
   const [selectedScenario, setSelectedScenario] = useState<"conservative" | "moderate" | "optimistic">("moderate");
   const activeScenario = scenarios[selectedScenario];
   const [refOpen, setRefOpen] = useState(false);
+  const [timePeriod, setTimePeriod] = useState<TimePeriod>("monthly");
+  const mult = periodMultiplier[timePeriod];
+  const pLabel = periodLabel[timePeriod].toLowerCase();
 
   return (
+    <TimePeriodContext.Provider value={timePeriod}>
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       {/* Scenario Selector */}
       <div className="flex items-center justify-center gap-1">
@@ -240,7 +257,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
       )}
 
       {/* Hero Metric */}
-      <HeroMetric inputs={inputs} o={o} meetings={activeScenario.meetings} meetingsPerWeek={activeScenario.meetings / 4.33} />
+      <HeroMetric inputs={inputs} o={o} meetings={activeScenario.meetings} meetingsPerWeek={activeScenario.meetings / 4.33} timePeriod={timePeriod} onTimePeriodChange={setTimePeriod} />
 
       {/* Revenue Mode: Chain Summary */}
       {inputs.mode === "revenue" && o.dealsNeeded != null && (
@@ -275,14 +292,14 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
 
       {/* Funnel */}
       <Card>
-        <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Projected Monthly Funnel</h3>
+        <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Projected {periodLabel[timePeriod]} Funnel</h3>
         <div className="space-y-1">
           {(() => {
-            const emails = o.monthlyEmailVolume;
+            const emails = o.monthlyEmailVolume * mult;
             const opens = Math.round(emails * activeScenario.openRate);
             const replies = Math.round(emails * activeScenario.replyRate);
             const positiveReplies = emails * activeScenario.replyRate * activeScenario.positiveRate;
-            const meetings = activeScenario.meetings;
+            const meetings = activeScenario.meetings * mult;
 
             const steps = [
               { label: "Emails sent", num: emails, value: formatNumber(emails) },
@@ -292,11 +309,10 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
               { label: "Meetings booked", num: meetings, value: String(meetings) },
             ];
 
-            // Use log scale relative to max so bars are visually distinct
             const maxLog = Math.log10(Math.max(emails, 1));
             return steps.map((step, i) => {
               const pct = maxLog > 0 ? (Math.log10(Math.max(step.num, 1)) / maxLog) * 100 : 100;
-              const width = Math.max(20, pct); // 20% minimum so labels fit
+              const width = Math.max(20, pct);
               return (
                 <div key={i} className="funnel-step bg-primary/5" style={{ width: `${width}%` }}>
                   <span className="text-sm text-foreground">{step.label}</span>
@@ -334,9 +350,8 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
           <StatRow label="Domains" value={String(o.domains)} />
           <StatRow label="Mailboxes" value={String(o.mailboxes)} />
           <StatRow label="Daily send capacity" value={formatNumber(o.dailySendCapacity)} />
-          <StatRow label="Monthly email volume" value={formatNumber(o.monthlyEmailVolume)} />
-          <StatRow label="New contacts/month" value={formatNumber(o.newContactsPerMonth)} />
-          <StatRow label="New contacts/week" value={formatNumber(o.newContactsPerWeek)} />
+          <StatRow label={`${periodLabel[timePeriod]} email volume`} value={formatNumber(o.monthlyEmailVolume * mult)} />
+          <StatRow label={`New contacts/${timePeriod === "monthly" ? "month" : timePeriod === "quarterly" ? "quarter" : "year"}`} value={formatNumber(o.newContactsPerMonth * mult)} />
           <p className="text-xs text-muted-foreground mt-3 bg-secondary/50 rounded-lg p-2">💡 Powered by the <span className="font-semibold text-foreground">Salesforge</span> ecosystem — <span className="font-semibold text-foreground">Mailforge</span> for domains &amp; mailboxes, <span className="font-semibold text-foreground">Warmforge</span> for warmup.</p>
         </Card>
 
@@ -401,6 +416,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
         {refOpen && <ReferenceContent />}
       </Card>
     </div>
+    </TimePeriodContext.Provider>
   );
 }
 
