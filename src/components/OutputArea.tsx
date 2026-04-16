@@ -342,11 +342,11 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
 
         {/* Conversion Rates */}
         <Card>
-          <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Conversion Rates</h3>
-          <RateRow label="Open rate" value={o.openRate} />
-          <RateRow label="Reply rate" value={o.replyRate} />
-          <RateRow label="Positive reply %" value={o.positiveReplyRate} />
-          <RateRow label="Meeting booked %" value={o.meetingBookedRate} />
+          <h3 className="section-title flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Conversion Rates <span className="text-xs font-normal text-muted-foreground capitalize">({selectedScenario})</span></h3>
+          <RateRow label="Open rate" value={activeScenario.openRate} />
+          <RateRow label="Reply rate" value={activeScenario.replyRate} />
+          <RateRow label="Positive reply %" value={activeScenario.positiveRate} />
+          <RateRow label="Meeting booked %" value={activeScenario.meetingRate} />
         </Card>
 
         {/* Infrastructure */}
