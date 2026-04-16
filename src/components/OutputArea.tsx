@@ -255,7 +255,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
       )}
 
       {/* Hero Metric */}
-      <HeroMetric inputs={inputs} o={o} meetings={activeScenario.meetings} meetingsPerWeek={activeScenario.meetings / 4.33} />
+      <HeroMetric inputs={inputs} o={o} meetings={activeScenario.meetings} meetingsPerWeek={activeScenario.meetings / 4.33} timePeriod={timePeriod} onTimePeriodChange={setTimePeriod} />
 
       {/* Revenue Mode: Chain Summary */}
       {inputs.mode === "revenue" && o.dealsNeeded != null && (
