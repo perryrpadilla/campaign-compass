@@ -195,7 +195,7 @@ function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outp
         {inputs.mode === "budget" && (
           <div><span className="text-muted-foreground">Remaining budget:</span> <span className={`font-semibold ${(inputs.budget * m - grandTotal) < 0 ? "text-destructive" : "text-success"}`}>{formatCurrency(inputs.budget * m - grandTotal)}</span></div>
         )}
-        <div><span className="text-muted-foreground">Cost/meeting:</span> <span className="font-semibold">{o.expectedMeetingsPerMonth > 0 ? formatCurrency(grandTotal / o.expectedMeetingsPerMonth) : "N/A"}</span></div>
+        <div><span className="text-muted-foreground">Cost/meeting:</span> <span className="font-semibold">{o.expectedMeetingsPerMonth * m > 0 ? formatCurrency(grandTotal / (o.expectedMeetingsPerMonth * m)) : "N/A"}</span></div>
       </div>
     </Card>
   );
