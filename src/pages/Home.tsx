@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 /* ── Types for the form (nullable versions) ── */
 interface FormState {
   mode: PlanningMode | "";
+  scenario: "" | "conservative" | "moderate" | "optimistic";
   budget: string;
   experience: string;
   companyStage: string;
