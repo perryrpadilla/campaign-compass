@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, createContext, useContext } from "react";
 import type { Inputs, Outputs } from "@/lib/types";
 import { calculate, scenarioMeetings } from "@/lib/calculations";
 import { formatNumber, formatCurrency, formatPercent } from "@/lib/formatters";
