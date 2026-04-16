@@ -10,6 +10,7 @@ export type Department = "Any/All departments" | "Sales" | "Marketing" | "Financ
 export type Seniority = "C-Suite/Executive" | "VP/SVP" | "Director" | "Manager" | "Mixed/All levels";
 export type RiskTolerance = "Conservative" | "Moderate" | "Aggressive";
 export type PlanningMode = "budget" | "meetings" | "revenue" | "list";
+export type Scenario = "conservative" | "moderate" | "optimistic";
 
 export interface ICPSegment {
   name: string;
