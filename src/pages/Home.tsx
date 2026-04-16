@@ -133,6 +133,12 @@ function SelectField({ label, helper, value, options, onChange, placeholder }: {
 }
 
 function NumberField({ label, helper, value, onChange, min, max, prefix, suffix, placeholder }: { label: string; helper: string; value: string; onChange: (v: string) => void; min?: number; max?: number; prefix?: string; suffix?: string; placeholder?: string }) {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    if (raw === "" || raw === "-") { onChange(raw); return; }
+    const num = parseFloat(raw);
+    if (!isNaN(num)) onChange(String(num));
+  };
   return (
     <Field label={label} helper={helper}>
       <div className="relative">
@@ -140,7 +146,7 @@ function NumberField({ label, helper, value, onChange, min, max, prefix, suffix,
         <Input
           type="number"
           value={value}
-          onChange={e => onChange(e.target.value)}
+          onChange={handleChange}
           min={min}
           max={max}
           placeholder={placeholder || ""}
