@@ -2,7 +2,7 @@ import { useMemo, useState, createContext, useContext } from "react";
 import type { Inputs, Outputs } from "@/lib/types";
 import { calculate, scenarioMeetings } from "@/lib/calculations";
 import { formatNumber, formatCurrency, formatPercent } from "@/lib/formatters";
-import { CalendarDays, Mail, Users, TrendingUp, AlertTriangle, Server, DollarSign, Globe, Clock, ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
+import { CalendarDays, Mail, Users, TrendingUp, AlertTriangle, Server, DollarSign, Globe, Clock, ChevronDown, ChevronRight, RotateCcw, Printer, ListChecks } from "lucide-react";
 
 type TimePeriod = "monthly" | "quarterly" | "yearly";
 const periodMultiplier: Record<TimePeriod, number> = { monthly: 1, quarterly: 3, yearly: 12 };
