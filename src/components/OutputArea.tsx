@@ -223,7 +223,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
   const showWarning = o.sustainabilityAssessment.startsWith("Unsustainable") || o.sustainabilityAssessment.startsWith("Caution");
   const isDanger = o.sustainabilityAssessment.startsWith("Unsustainable");
 
-  const [selectedScenario, setSelectedScenario] = useState<"conservative" | "moderate" | "optimistic">("moderate");
+  const selectedScenario = inputs.scenario;
   const activeScenario = scenarios[selectedScenario];
   const [refOpen, setRefOpen] = useState(false);
   const [timePeriod, setTimePeriod] = useState<TimePeriod>("monthly");
@@ -233,20 +233,6 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
   return (
     <TimePeriodContext.Provider value={timePeriod}>
     <div className="p-6 max-w-5xl mx-auto space-y-6">
-      {/* Scenario Selector */}
-      <div className="flex items-center justify-center gap-1">
-        <div className="flex rounded-lg border border-border overflow-hidden text-sm">
-          {(["conservative", "moderate", "optimistic"] as const).map(s => (
-            <button
-              key={s}
-              onClick={() => setSelectedScenario(s)}
-              className={`px-4 py-2 capitalize transition-colors ${selectedScenario === s ? "bg-primary text-primary-foreground font-semibold" : "bg-secondary text-muted-foreground hover:bg-accent"}`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* Sustainability Warning */}
       {showWarning && inputs.mode !== "list" && (
