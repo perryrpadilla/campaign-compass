@@ -176,7 +176,7 @@ function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outp
                     className="w-16 text-right text-sm bg-secondary rounded px-2 py-0.5 border border-border"
                   />
                 </td>
-                <td className="py-1.5 text-right font-medium">{formatCurrency(getTotal(i))}</td>
+                <td className="py-1.5 text-right font-medium">{formatCurrency(getTotal(i) * m)}</td>
               </tr>
             ))}
             {o.salesforgePlan === "Growth+" && (
