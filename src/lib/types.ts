@@ -26,6 +26,7 @@ export interface ICPSegment {
 
 export interface Inputs {
   mode: PlanningMode;
+  scenario: Scenario;
   budget: number;
   experience: Experience;
   companyStage: CompanyStage;
