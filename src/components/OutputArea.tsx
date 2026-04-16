@@ -133,7 +133,7 @@ function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outp
   return (
     <Card>
       <div className="flex items-center justify-between mb-1">
-        <h3 className="section-title flex items-center gap-2 mb-0"><DollarSign className="w-5 h-5 text-primary" /> Budget Breakdown</h3>
+        <h3 className="section-title flex items-center gap-2 mb-0"><DollarSign className="w-5 h-5 text-primary" /> {periodLabel[tp]} Budget Breakdown</h3>
         {hasOverrides && (
           <button onClick={resetOverrides} className="flex items-center gap-1 text-xs text-primary hover:underline">
             <RotateCcw className="w-3 h-3" /> Reset to defaults
