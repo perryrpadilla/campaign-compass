@@ -219,8 +219,12 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
   const [selectedScenario, setSelectedScenario] = useState<"conservative" | "moderate" | "optimistic">("moderate");
   const activeScenario = scenarios[selectedScenario];
   const [refOpen, setRefOpen] = useState(false);
+  const [timePeriod, setTimePeriod] = useState<TimePeriod>("monthly");
+  const mult = periodMultiplier[timePeriod];
+  const pLabel = periodLabel[timePeriod].toLowerCase();
 
   return (
+    <TimePeriodContext.Provider value={timePeriod}>
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       {/* Scenario Selector */}
       <div className="flex items-center justify-center gap-1">
