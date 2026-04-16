@@ -104,6 +104,8 @@ interface BudgetLineItem {
 }
 
 function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outputs; onUpdateCosts: Props["onUpdateCosts"] }) {
+  const tp = useTimePeriod();
+  const m = periodMultiplier[tp];
   const rows: BudgetLineItem[] = [
     { label: "Mailforge domains", defaultUnit: 1.17, defaultQty: o.domains },
     { label: "Mailforge mailboxes", defaultUnit: 3.00, defaultQty: o.mailboxes },
