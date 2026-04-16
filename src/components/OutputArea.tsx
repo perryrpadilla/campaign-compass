@@ -10,6 +10,11 @@ const periodLabel: Record<TimePeriod, string> = { monthly: "Monthly", quarterly:
 const TimePeriodContext = createContext<TimePeriod>("monthly");
 function useTimePeriod() { return useContext(TimePeriodContext); }
 function usePeriodMultiplier() { return periodMultiplier[useTimePeriod()]; }
+function formatMeetings(n: number): string {
+  if (n >= 10) return String(Math.round(n));
+  if (n >= 1) return n.toFixed(1);
+  return n.toFixed(2);
+}
 
 interface Props {
   inputs: Inputs;
@@ -56,7 +61,7 @@ function HeroMetric({ inputs, o, meetings, meetingsPerWeek, timePeriod, onTimePe
               className={`text-center py-4 px-2 transition-all ${isSelected ? "bg-white/10 scale-105" : "opacity-60 hover:opacity-90 hover:bg-white/5"}`}
             >
               <p className="text-sm uppercase tracking-wider opacity-70 mb-1">{periodLabel[p]}</p>
-              <p className="text-5xl font-extrabold">{meetings * mult}</p>
+              <p className="text-5xl font-extrabold">{formatMeetings(meetings * mult)}</p>
               {isSelected && <p className="text-xs mt-1 opacity-60">● Selected</p>}
             </button>
           );
@@ -306,7 +311,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
               { label: "Opens", num: opens, value: formatNumber(opens) },
               { label: "Replies", num: replies, value: formatNumber(replies) },
               { label: "Positive replies", num: positiveReplies, value: positiveReplies.toFixed(1) },
-              { label: "Meetings booked", num: meetings, value: String(meetings) },
+              { label: "Meetings booked", num: meetings, value: formatMeetings(meetings) },
             ];
 
             const maxLog = Math.log10(Math.max(emails, 1));
