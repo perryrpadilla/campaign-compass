@@ -57,10 +57,10 @@ const EMPTY_FORM: FormState = {
 };
 
 const MODES: { key: PlanningMode; label: string; desc: string; icon: React.ElementType }[] = [
-  { key: "budget", label: "From Budget", desc: "I know what I can spend", icon: DollarSign },
-  { key: "meetings", label: "From Goal", desc: "I know how many meetings I need", icon: Target },
-  { key: "revenue", label: "From Revenue", desc: "I know my revenue target", icon: TrendingUp },
-  { key: "list", label: "From List", desc: "I know my list size", icon: List },
+  { key: "budget", label: "Budget", desc: "I know what I can spend", icon: DollarSign },
+  { key: "meetings", label: "Meetings", desc: "I know how many meetings I need", icon: Target },
+  { key: "revenue", label: "Revenue", desc: "I know my revenue target", icon: TrendingUp },
+  { key: "list", label: "Leads", desc: "I know my list size", icon: List },
 ];
 
 /* ── Validation ── */
