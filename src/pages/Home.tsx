@@ -37,6 +37,7 @@ interface FormState {
 
 const EMPTY_FORM: FormState = {
   mode: "",
+  scenario: "",
   budget: "",
   experience: "",
   companyStage: "",
