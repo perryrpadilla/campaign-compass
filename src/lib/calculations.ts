@@ -254,5 +254,5 @@ export function scenarioMeetings(monthlyEmails: number, scenario: "conservative"
   const replyRate = Math.min(adjustedRates.replyRate * scale, 0.15);
   const positiveRate = Math.min(adjustedRates.positiveReplyRate * scale, 0.50);
   const meetingRate = Math.min(adjustedRates.meetingBookedRate * scale, 0.95);
-  return { openRate, replyRate, positiveRate, meetingRate, meetings: Math.floor(monthlyEmails * replyRate * positiveRate * meetingRate) };
+  return { openRate, replyRate, positiveRate, meetingRate, meetings: monthlyEmails * replyRate * positiveRate * meetingRate };
 }
