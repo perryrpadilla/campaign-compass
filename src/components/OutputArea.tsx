@@ -416,6 +416,7 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
         {refOpen && <ReferenceContent />}
       </Card>
     </div>
+    </TimePeriodContext.Provider>
   );
 }
 
