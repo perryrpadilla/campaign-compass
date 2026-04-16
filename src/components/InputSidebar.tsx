@@ -398,10 +398,7 @@ export default function InputSidebar({ inputs, onChange }: Props) {
         )}
 
         {inputs.mode === "list" && (
-          <>
-            <NumberField label="Total contacts in your list" helper="How many verified contacts do you have?" value={inputs.totalContacts} onChange={v => set("totalContacts", v)} min={1} />
-            <NumberField label="Campaign duration (months)" helper="How long do you want this list to last?" value={inputs.campaignDuration} onChange={v => set("campaignDuration", v)} min={1} max={36} />
-          </>
+          <NumberField label="Total contacts in your list" helper="Campaign duration is derived from your list size and a sustainable monthly send rate." value={inputs.totalContacts} onChange={v => set("totalContacts", v)} min={1} />
         )}
 
         <SelectField label="Cold outreach experience" helper="Your level of experience with cold email." value={inputs.experience} options={["Beginner", "Intermediate", "Advanced"]} onChange={v => set("experience", v as any)} />
