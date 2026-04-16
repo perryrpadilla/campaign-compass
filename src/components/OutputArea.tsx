@@ -269,6 +269,21 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
       {/* Hero Metric */}
       <HeroMetric inputs={inputs} o={o} meetings={activeScenario.meetings} meetingsPerWeek={activeScenario.meetings / 4.33} timePeriod={timePeriod} onTimePeriodChange={setTimePeriod} />
 
+      {/* Low-viability warning */}
+      {activeScenario.meetings < 1 && (
+        <div className="warning-banner">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+            <div>
+              <p className="font-semibold">Low expected meeting volume</p>
+              <p className="text-xs mt-0.5 font-normal opacity-80">
+                Your current inputs produce less than 1 meeting per month. Consider increasing your budget, list size, or campaign duration to get more meaningful results.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Revenue Mode: Chain Summary */}
       {inputs.mode === "revenue" && o.dealsNeeded != null && (
         <Card>
