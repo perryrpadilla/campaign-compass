@@ -15,6 +15,12 @@ function formatMeetings(n: number): string {
   if (n >= 1) return n.toFixed(1);
   return n.toFixed(2);
 }
+function formatSmart(n: number): string {
+  if (n >= 10) return formatNumber(Math.round(n));
+  if (n >= 1) return n.toFixed(1);
+  if (n === 0) return "0";
+  return n.toFixed(2);
+}
 
 interface Props {
   inputs: Inputs;
@@ -96,11 +102,12 @@ function HeroMetric({ inputs, o, meetings, meetingsPerWeek, timePeriod, onTimePe
   }
 
   // List mode
+  const listTotalMeetings = meetings * inputs.campaignDuration;
   return (
     <div className="metric-card-hero text-center animate-pulse-glow">
       <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings Over Campaign</p>
-      <p className="text-6xl font-extrabold">{o.totalMeetingsOverCampaign ?? 0}</p>
-      <p className="text-lg opacity-80 mt-1">{o.expectedMeetingsPerMonth} meetings/month × {inputs.campaignDuration} months</p>
+      <p className="text-6xl font-extrabold">{formatMeetings(listTotalMeetings)}</p>
+      <p className="text-lg opacity-80 mt-1">{formatMeetings(meetings)} meetings/month × {inputs.campaignDuration} months</p>
     </div>
   );
 }
@@ -262,6 +269,21 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
       {/* Hero Metric */}
       <HeroMetric inputs={inputs} o={o} meetings={activeScenario.meetings} meetingsPerWeek={activeScenario.meetings / 4.33} timePeriod={timePeriod} onTimePeriodChange={setTimePeriod} />
 
+      {/* Low-viability warning */}
+      {activeScenario.meetings < 1 && (
+        <div className="warning-banner">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+            <div>
+              <p className="font-semibold">Low expected meeting volume</p>
+              <p className="text-xs mt-0.5 font-normal opacity-80">
+                Your current inputs produce less than 1 meeting per month. Consider increasing your budget, list size, or campaign duration to get more meaningful results.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Revenue Mode: Chain Summary */}
       {inputs.mode === "revenue" && o.dealsNeeded != null && (
         <Card>
@@ -285,10 +307,10 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
           <StatRow label="Campaign duration" value={`${inputs.campaignDuration} months`} />
           <StatRow label="Contacts per month" value={formatNumber(o.contactsPerMonth)} sub="sustainable pacing" />
           <StatRow label="Contacts per week" value={formatNumber(o.contactsPerWeek ?? 0)} sub="weekly batch size" />
-          <StatRow label="Expected meetings/month" value={String(o.expectedMeetingsPerMonth)} />
-          <StatRow label="Total meetings over campaign" value={String(o.totalMeetingsOverCampaign)} />
+          <StatRow label="Expected meetings/month" value={formatMeetings(activeScenario.meetings)} />
+          <StatRow label="Total meetings over campaign" value={formatMeetings(activeScenario.meetings * inputs.campaignDuration)} />
           <div className="mt-3 rounded-lg p-3 text-sm font-medium bg-primary/10 text-primary">
-            Your list of {formatNumber(inputs.totalContacts)} contacts at this pace will last {inputs.campaignDuration} months and produce approximately {o.totalMeetingsOverCampaign} meetings.
+            Your list of {formatNumber(inputs.totalContacts)} contacts at this pace will last {inputs.campaignDuration} months and produce approximately {formatMeetings(activeScenario.meetings * inputs.campaignDuration)} meetings.
           </div>
         </Card>
       )}
@@ -305,11 +327,11 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
             const meetings = activeScenario.meetings * mult;
 
             const steps = [
-              { label: "Emails sent", num: emails, value: formatNumber(emails) },
-              { label: "Opens", num: opens, value: formatNumber(opens) },
-              { label: "Replies", num: replies, value: formatNumber(replies) },
-              { label: "Positive replies", num: positiveReplies, value: positiveReplies.toFixed(1) },
-              { label: "Meetings booked", num: meetings, value: formatMeetings(meetings) },
+              { label: "Emails sent", num: emails, value: formatSmart(emails) },
+              { label: "Opens", num: opens, value: formatSmart(opens) },
+              { label: "Replies", num: replies, value: formatSmart(replies) },
+              { label: "Positive replies", num: positiveReplies, value: formatSmart(positiveReplies) },
+              { label: "Meetings booked", num: meetings, value: formatSmart(meetings) },
             ];
 
             const maxLog = Math.log10(Math.max(emails, 1));
