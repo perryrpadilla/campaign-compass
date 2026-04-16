@@ -37,12 +37,18 @@ function RateRow({ label, value }: { label: string; value: number }) {
 function HeroMetric({ inputs, o, meetings, meetingsPerWeek }: { inputs: Inputs; o: Outputs; meetings: number; meetingsPerWeek: number }) {
   if (inputs.mode === "budget") {
     return (
-      <div className="metric-card-hero text-center animate-pulse-glow">
-        <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings</p>
-        <p className="text-6xl font-extrabold">{meetings}<span className="text-2xl font-medium opacity-70"> / mo</span></p>
-        <div className="flex justify-center gap-6 text-lg opacity-80 mt-2">
-          <span>{(meetings * 3)} per quarter</span>
-          <span>{(meetings * 12)} per year</span>
+      <div className="metric-card-hero animate-pulse-glow grid grid-cols-3 divide-x divide-white/20">
+        <div className="text-center py-4 px-2">
+          <p className="text-sm uppercase tracking-wider opacity-70 mb-1">Monthly</p>
+          <p className="text-5xl font-extrabold">{meetings}</p>
+        </div>
+        <div className="text-center py-4 px-2">
+          <p className="text-sm uppercase tracking-wider opacity-70 mb-1">Quarterly</p>
+          <p className="text-5xl font-extrabold">{meetings * 3}</p>
+        </div>
+        <div className="text-center py-4 px-2">
+          <p className="text-sm uppercase tracking-wider opacity-70 mb-1">Yearly</p>
+          <p className="text-5xl font-extrabold">{meetings * 12}</p>
         </div>
       </div>
     );
