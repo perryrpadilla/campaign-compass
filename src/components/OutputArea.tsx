@@ -11,7 +11,7 @@ const TimePeriodContext = createContext<TimePeriod>("monthly");
 function useTimePeriod() { return useContext(TimePeriodContext); }
 function usePeriodMultiplier() { return periodMultiplier[useTimePeriod()]; }
 
-  inputs: Inputs;
+interface Props {
   onUpdateCosts: (key: "enrichmentCost" | "dialerCost", value: number) => void;
 }
 
