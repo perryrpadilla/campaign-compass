@@ -102,13 +102,12 @@ function HeroMetric({ inputs, o, meetings, meetingsPerWeek, timePeriod, onTimePe
   }
 
   // List mode
-  const listMeetingsPerMonth = activeScenario.meetings;
-  const listTotalMeetings = listMeetingsPerMonth * inputs.campaignDuration;
+  const listTotalMeetings = meetings * inputs.campaignDuration;
   return (
     <div className="metric-card-hero text-center animate-pulse-glow">
       <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings Over Campaign</p>
       <p className="text-6xl font-extrabold">{formatMeetings(listTotalMeetings)}</p>
-      <p className="text-lg opacity-80 mt-1">{formatMeetings(listMeetingsPerMonth)} meetings/month × {inputs.campaignDuration} months</p>
+      <p className="text-lg opacity-80 mt-1">{formatMeetings(meetings)} meetings/month × {inputs.campaignDuration} months</p>
     </div>
   );
 }
