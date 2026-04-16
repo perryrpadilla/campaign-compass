@@ -41,22 +41,26 @@ function RateRow({ label, value }: { label: string; value: number }) {
   );
 }
 
-function HeroMetric({ inputs, o, meetings, meetingsPerWeek }: { inputs: Inputs; o: Outputs; meetings: number; meetingsPerWeek: number }) {
+function HeroMetric({ inputs, o, meetings, meetingsPerWeek, timePeriod, onTimePeriodChange }: { inputs: Inputs; o: Outputs; meetings: number; meetingsPerWeek: number; timePeriod: TimePeriod; onTimePeriodChange: (p: TimePeriod) => void }) {
   if (inputs.mode === "budget") {
+    const periods: TimePeriod[] = ["monthly", "quarterly", "yearly"];
     return (
       <div className="metric-card-hero animate-pulse-glow grid grid-cols-3 divide-x divide-white/20">
-        <div className="text-center py-4 px-2">
-          <p className="text-sm uppercase tracking-wider opacity-70 mb-1">Monthly</p>
-          <p className="text-5xl font-extrabold">{meetings}</p>
-        </div>
-        <div className="text-center py-4 px-2">
-          <p className="text-sm uppercase tracking-wider opacity-70 mb-1">Quarterly</p>
-          <p className="text-5xl font-extrabold">{meetings * 3}</p>
-        </div>
-        <div className="text-center py-4 px-2">
-          <p className="text-sm uppercase tracking-wider opacity-70 mb-1">Yearly</p>
-          <p className="text-5xl font-extrabold">{meetings * 12}</p>
-        </div>
+        {periods.map(p => {
+          const mult = periodMultiplier[p];
+          const isSelected = timePeriod === p;
+          return (
+            <button
+              key={p}
+              onClick={() => onTimePeriodChange(p)}
+              className={`text-center py-4 px-2 transition-all ${isSelected ? "bg-white/10 scale-105" : "opacity-60 hover:opacity-90 hover:bg-white/5"}`}
+            >
+              <p className="text-sm uppercase tracking-wider opacity-70 mb-1">{periodLabel[p]}</p>
+              <p className="text-5xl font-extrabold">{meetings * mult}</p>
+              {isSelected && <p className="text-xs mt-1 opacity-60">● Selected</p>}
+            </button>
+          );
+        })}
       </div>
     );
   }
