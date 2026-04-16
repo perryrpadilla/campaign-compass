@@ -193,7 +193,7 @@ function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outp
       </div>
       <div className="mt-3 flex gap-6 text-sm">
         {inputs.mode === "budget" && (
-          <div><span className="text-muted-foreground">Remaining budget:</span> <span className={`font-semibold ${(inputs.budget - grandTotal) < 0 ? "text-destructive" : "text-success"}`}>{formatCurrency(inputs.budget - grandTotal)}</span></div>
+          <div><span className="text-muted-foreground">Remaining budget:</span> <span className={`font-semibold ${(inputs.budget * m - grandTotal) < 0 ? "text-destructive" : "text-success"}`}>{formatCurrency(inputs.budget * m - grandTotal)}</span></div>
         )}
         <div><span className="text-muted-foreground">Cost/meeting:</span> <span className="font-semibold">{o.expectedMeetingsPerMonth > 0 ? formatCurrency(grandTotal / o.expectedMeetingsPerMonth) : "N/A"}</span></div>
       </div>
