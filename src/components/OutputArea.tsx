@@ -312,11 +312,11 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
             const meetings = activeScenario.meetings * mult;
 
             const steps = [
-              { label: "Emails sent", num: emails, value: formatNumber(emails) },
-              { label: "Opens", num: opens, value: formatNumber(opens) },
-              { label: "Replies", num: replies, value: formatNumber(replies) },
-              { label: "Positive replies", num: positiveReplies, value: positiveReplies.toFixed(1) },
-              { label: "Meetings booked", num: meetings, value: formatMeetings(meetings) },
+              { label: "Emails sent", num: emails, value: formatSmart(emails) },
+              { label: "Opens", num: opens, value: formatSmart(opens) },
+              { label: "Replies", num: replies, value: formatSmart(replies) },
+              { label: "Positive replies", num: positiveReplies, value: formatSmart(positiveReplies) },
+              { label: "Meetings booked", num: meetings, value: formatSmart(meetings) },
             ];
 
             const maxLog = Math.log10(Math.max(emails, 1));
