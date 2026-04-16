@@ -190,12 +190,13 @@ export function calculate(i: Inputs): Outputs {
     domains = Math.max(1, domains);
 
     // Calculate market-sustainable cap: enough contacts for 12+ months
+    // Round DOWN so we stay within the sustainable cap (never exceed 12-month runway)
     const recommendedMaxContactsPerMonth = Math.round(market.findableEmails / 12);
     const attrition = i.attritionRate / 100;
-    const sustainableEmailsPerMonth = Math.round(recommendedMaxContactsPerMonth * i.sequenceSteps / (1 - attrition));
-    const sustainableEmailsPerDay = Math.ceil(sustainableEmailsPerMonth / (SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH));
-    const sustainableMailboxes = Math.max(1, Math.ceil(sustainableEmailsPerDay / epd));
-    const sustainableDomains = Math.max(1, Math.ceil(sustainableMailboxes / MAILBOXES_PER_DOMAIN));
+    const sustainableEmailsPerMonth = Math.floor(recommendedMaxContactsPerMonth * i.sequenceSteps / (1 - attrition));
+    const sustainableEmailsPerDay = Math.floor(sustainableEmailsPerMonth / (SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH));
+    const sustainableMailboxes = Math.max(MAILBOXES_PER_DOMAIN, Math.floor(sustainableEmailsPerDay / epd));
+    const sustainableDomains = Math.max(1, Math.floor(sustainableMailboxes / MAILBOXES_PER_DOMAIN));
 
     // Use the lesser of budget-capped and market-sustainable
     const finalDomains = Math.min(domains, sustainableDomains);
