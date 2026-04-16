@@ -73,7 +73,7 @@ function isFormComplete(f: FormState): boolean {
   if (f.mode === "budget" && !f.budget) return false;
   if (f.mode === "meetings" && !f.meetingGoal) return false;
   if (f.mode === "revenue" && (!f.revenueTarget || !f.averageDealSize || !f.closeRate)) return false;
-  if (f.mode === "list" && (!f.totalContacts || !f.campaignDuration)) return false;
+  if (f.mode === "list" && !f.totalContacts) return false;
 
   // At least one segment with a name
   if (f.icpSegments.length === 0 || !f.icpSegments[0].name.trim()) return false;
@@ -461,10 +461,7 @@ export default function Home() {
               </>
             )}
             {form.mode === "list" && (
-              <>
-                <NumberField label="Total contacts in your list" helper="How many verified contacts do you have?" value={form.totalContacts} onChange={v => set("totalContacts", v)} min={1} placeholder="e.g. 5000" />
-                <NumberField label="Campaign duration (months)" helper="How long do you want this list to last?" value={form.campaignDuration} onChange={v => set("campaignDuration", v)} min={1} max={36} placeholder="e.g. 6" />
-              </>
+              <NumberField label="Total contacts in your list" helper="Campaign duration is derived from your list size and a sustainable monthly send rate." value={form.totalContacts} onChange={v => set("totalContacts", v)} min={1} placeholder="e.g. 5000" />
             )}
 
             <div className="border-t pt-5 mt-5">
