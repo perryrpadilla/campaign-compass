@@ -12,6 +12,7 @@ function useTimePeriod() { return useContext(TimePeriodContext); }
 function usePeriodMultiplier() { return periodMultiplier[useTimePeriod()]; }
 
 interface Props {
+  inputs: Inputs;
   onUpdateCosts: (key: "enrichmentCost" | "dialerCost", value: number) => void;
 }
 
