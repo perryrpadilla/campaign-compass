@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { Inputs, PlanningMode, ICPSegment } from "@/lib/types";
 import { DEFAULT_INPUTS, DEFAULT_ICP_SEGMENT } from "@/lib/types";
 import { Label } from "@/components/ui/label";
@@ -48,14 +48,45 @@ function SelectField({ label, helper, value, options, onChange }: { label: strin
 }
 
 function NumberField({ label, helper, value, onChange, min, max, prefix, suffix }: { label: string; helper: string; value: number; onChange: (v: number) => void; min?: number; max?: number; prefix?: string; suffix?: string }) {
+  const [local, setLocal] = useState<string>(String(value));
+
+  useEffect(() => {
+    if (local === "" ) return;
+    if (Number(local) !== value) setLocal(String(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let raw = e.target.value;
+    if (raw === "") {
+      setLocal("");
+      onChange(min ?? 0);
+      return;
+    }
+    // strip leading zeros (but keep "0" or "0.x")
+    if (/^0\d/.test(raw)) raw = raw.replace(/^0+/, "");
+    setLocal(raw);
+    const n = Number(raw);
+    if (!Number.isNaN(n)) onChange(n);
+  };
+
+  const handleBlur = () => {
+    if (local === "" || Number.isNaN(Number(local))) {
+      const fallback = min ?? 0;
+      setLocal(String(fallback));
+      onChange(fallback);
+    }
+  };
+
   return (
     <Field label={label} helper={helper}>
       <div className="relative">
         {prefix && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-sidebar-foreground/60">{prefix}</span>}
         <Input
           type="number"
-          value={value}
-          onChange={e => onChange(Number(e.target.value))}
+          value={local}
+          onChange={handleChange}
+          onBlur={handleBlur}
           min={min}
           max={max}
           className={`bg-sidebar-accent border-sidebar-border text-sidebar-foreground ${prefix ? "pl-7" : ""} ${suffix ? "pr-8" : ""}`}
