@@ -10,6 +10,11 @@ const periodLabel: Record<TimePeriod, string> = { monthly: "Monthly", quarterly:
 const TimePeriodContext = createContext<TimePeriod>("monthly");
 function useTimePeriod() { return useContext(TimePeriodContext); }
 function usePeriodMultiplier() { return periodMultiplier[useTimePeriod()]; }
+function formatMeetings(n: number): string {
+  if (n >= 10) return String(Math.round(n));
+  if (n >= 1) return n.toFixed(1);
+  return n.toFixed(2);
+}
 
 interface Props {
   inputs: Inputs;
