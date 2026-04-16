@@ -168,7 +168,26 @@ export function calculate(i: Inputs): Outputs {
   const market = getMarketSize(segment);
 
   if (i.mode === "budget") {
-    const maxDomains = Math.max(1, Math.floor(i.budget / COST_PER_DOMAIN_UNIT));
+    // Account for fixed costs before allocating budget to infrastructure
+    const fixedCosts = i.enrichmentCost + i.dialerCost;
+    const budgetAfterFixed = Math.max(0, i.budget - fixedCosts);
+
+    // Start with max domains affordable after subtracting fixed costs and min Salesforge ($40)
+    let domains = Math.max(1, Math.floor((budgetAfterFixed - 40) / COST_PER_DOMAIN_UNIT));
+
+    // Iteratively reduce domains until totalCost <= budget
+    while (domains >= 1) {
+      const mailboxes = domains * MAILBOXES_PER_DOMAIN;
+      const vol = Math.round(mailboxes * epd * SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH);
+      const attrition = i.attritionRate / 100;
+      const contacts = Math.floor(vol / i.sequenceSteps * (1 - attrition));
+      const infra = computeInfraCost(domains, mailboxes);
+      const sf = getSalesforgePlan(vol, contacts);
+      const total = infra + sf.cost + fixedCosts;
+      if (total <= i.budget) break;
+      domains--;
+    }
+    domains = Math.max(1, domains);
 
     // Calculate market-sustainable cap: enough contacts for 12+ months
     const recommendedMaxContactsPerMonth = Math.round(market.findableEmails / 12);
@@ -178,11 +197,11 @@ export function calculate(i: Inputs): Outputs {
     const sustainableMailboxes = Math.max(1, Math.ceil(sustainableEmailsPerDay / epd));
     const sustainableDomains = Math.max(1, Math.ceil(sustainableMailboxes / MAILBOXES_PER_DOMAIN));
 
-    // Use the lesser of budget-max and market-sustainable
-    const domains = Math.min(maxDomains, sustainableDomains);
-    const mailboxes = domains * MAILBOXES_PER_DOMAIN;
+    // Use the lesser of budget-capped and market-sustainable
+    const finalDomains = Math.min(domains, sustainableDomains);
+    const mailboxes = finalDomains * MAILBOXES_PER_DOMAIN;
     const monthlyEmailVolume = Math.round(mailboxes * epd * SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH);
-    return buildOutputs(i, risk, epd, domains, mailboxes, monthlyEmailVolume, rates, market);
+    return buildOutputs(i, risk, epd, finalDomains, mailboxes, monthlyEmailVolume, rates, market);
   }
 
   if (i.mode === "meetings") {
