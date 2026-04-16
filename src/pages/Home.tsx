@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 /* ── Types for the form (nullable versions) ── */
 interface FormState {
   mode: PlanningMode | "";
+  scenario: "" | "conservative" | "moderate" | "optimistic";
   budget: string;
   experience: string;
   companyStage: string;
@@ -36,6 +37,7 @@ interface FormState {
 
 const EMPTY_FORM: FormState = {
   mode: "",
+  scenario: "",
   budget: "",
   experience: "",
   companyStage: "",
@@ -64,6 +66,7 @@ const MODES: { key: PlanningMode; label: string; desc: string; icon: React.Eleme
 /* ── Validation ── */
 function isFormComplete(f: FormState): boolean {
   if (!f.mode) return false;
+  if (!f.scenario) return false;
   if (!f.experience || !f.companyStage || !f.clientCount || !f.pmf || !f.messaging) return false;
 
   // Mode-specific
@@ -81,6 +84,7 @@ function isFormComplete(f: FormState): boolean {
 function formToInputs(f: FormState): Inputs {
   return {
     mode: f.mode as PlanningMode,
+    scenario: (f.scenario || "moderate") as any,
     budget: Number(f.budget) || 0,
     experience: f.experience as any,
     companyStage: f.companyStage as any,
@@ -465,6 +469,35 @@ export default function Home() {
                 <SelectField label="Found product-market fit?" helper="Repeatable demand and strong retention?" value={form.pmf} options={["Yes", "No", "Not sure"]} onChange={v => set("pmf", v)} placeholder="Select..." />
               </div>
               <SelectField label="Have strong messaging?" helper="Clear value prop you've tested?" value={form.messaging} options={["Yes", "No", "Not sure"]} onChange={v => set("messaging", v)} placeholder="Select..." />
+
+              <div className="mt-2">
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Forecast scenario</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { key: "conservative", label: "Conservative", desc: "Cautious estimates" },
+                    { key: "moderate", label: "Moderate", desc: "Realistic baseline" },
+                    { key: "optimistic", label: "Optimistic", desc: "Best-case outcome" },
+                  ] as const).map(s => {
+                    const active = form.scenario === s.key;
+                    return (
+                      <button
+                        key={s.key}
+                        type="button"
+                        onClick={() => set("scenario", s.key)}
+                        className={`flex flex-col items-start gap-0.5 rounded-lg p-3 text-left text-xs transition-all border ${
+                          active
+                            ? "bg-primary/5 border-primary text-primary shadow-sm"
+                            : "bg-background border-border text-muted-foreground hover:border-primary/30 hover:bg-muted/30"
+                        }`}
+                      >
+                        <span className="font-semibold">{s.label}</span>
+                        <span className="text-[10px] opacity-70 leading-tight">{s.desc}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-xs mt-1 block text-muted-foreground">How aggressively to project conversion rates.</span>
+              </div>
             </div>
           </Section>
         )}

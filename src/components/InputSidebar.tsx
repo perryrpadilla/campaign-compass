@@ -378,6 +378,30 @@ export default function InputSidebar({ inputs, onChange }: Props) {
         <SelectField label="Current number of clients" helper="Affects credibility and social proof." value={inputs.clientCount} options={["0", "1-10", "11-50", "50+"]} onChange={v => set("clientCount", v as any)} />
         <SelectField label="Found product-market fit?" helper="Repeatable demand and strong retention?" value={inputs.pmf} options={["Yes", "No", "Not sure"]} onChange={v => set("pmf", v as any)} />
         <SelectField label="Have strong messaging?" helper="Clear value prop you've tested?" value={inputs.messaging} options={["Yes", "No", "Not sure"]} onChange={v => set("messaging", v as any)} />
+
+        <div className="mb-4">
+          <label className="input-label mb-2 block">Forecast scenario</label>
+          <div className="grid grid-cols-3 gap-1.5">
+            {(["conservative", "moderate", "optimistic"] as const).map(s => {
+              const active = inputs.scenario === s;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => set("scenario", s)}
+                  className={`rounded-md py-2 px-1 text-[11px] font-semibold capitalize transition-all border ${
+                    active
+                      ? "bg-sidebar-primary/15 border-sidebar-primary text-sidebar-primary"
+                      : "bg-sidebar-accent border-sidebar-border text-sidebar-foreground/70 hover:border-sidebar-foreground/40"
+                  }`}
+                >
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+          <span className="input-helper">How aggressively to project conversion rates.</span>
+        </div>
       </div>
 
       {/* Section 2: ICP */}

@@ -10,6 +10,7 @@ export type Department = "Any/All departments" | "Sales" | "Marketing" | "Financ
 export type Seniority = "C-Suite/Executive" | "VP/SVP" | "Director" | "Manager" | "Mixed/All levels";
 export type RiskTolerance = "Conservative" | "Moderate" | "Aggressive";
 export type PlanningMode = "budget" | "meetings" | "revenue" | "list";
+export type Scenario = "conservative" | "moderate" | "optimistic";
 
 export interface ICPSegment {
   name: string;
@@ -25,6 +26,7 @@ export interface ICPSegment {
 
 export interface Inputs {
   mode: PlanningMode;
+  scenario: Scenario;
   budget: number;
   experience: Experience;
   companyStage: CompanyStage;
@@ -107,6 +109,7 @@ export interface Outputs {
 
 export const DEFAULT_INPUTS: Inputs = {
   mode: "budget",
+  scenario: "moderate",
   budget: 500,
   experience: "Intermediate",
   companyStage: "Early-stage",
