@@ -223,10 +223,15 @@ export function calculate(i: Inputs): Outputs {
     });
   }
 
-  // List mode
-  const contactsPerMonth = Math.floor(i.totalContacts / i.campaignDuration);
-  const contactsPerWeek = Math.floor(contactsPerMonth / WEEKS_PER_MONTH);
+  // List mode — derive runway from list size + sustainable send rate
   const attrition = i.attritionRate / 100;
+  // Sustainable contacts per month based on market (12-month runway target)
+  const recommendedMaxPerMonth = Math.max(1, Math.round(market.findableEmails / 12));
+  // Use the sustainable cadence, but never more than the user's full list
+  const contactsPerMonth = Math.max(1, Math.min(recommendedMaxPerMonth, i.totalContacts));
+  const contactsPerWeek = Math.floor(contactsPerMonth / WEEKS_PER_MONTH);
+  // Derive campaign duration from list size and sustainable cadence
+  const derivedDuration = Math.max(1, Math.round(i.totalContacts / contactsPerMonth));
   const emailsPerMonth = Math.round(contactsPerMonth * i.sequenceSteps / (1 - attrition));
   const emailsPerDayNeeded = Math.ceil(emailsPerMonth / (SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH));
   const mailboxesNeeded = Math.max(1, Math.ceil(emailsPerDayNeeded / epd));
@@ -235,10 +240,10 @@ export function calculate(i: Inputs): Outputs {
   const actualMonthlyVolume = Math.round(actualMailboxes * epd * SEND_DAYS_PER_WEEK * WEEKS_PER_MONTH);
 
   const monthlyMeetings = contactsPerMonth * rates.replyRate * rates.positiveReplyRate * rates.meetingBookedRate;
-  const totalMeetingsOverCampaign = monthlyMeetings * i.campaignDuration;
+  const totalMeetingsOverCampaign = monthlyMeetings * derivedDuration;
 
   return buildOutputs(i, risk, epd, domainsNeeded, actualMailboxes, actualMonthlyVolume, rates, market, {
-    contactsPerMonth, contactsPerWeek, totalMeetingsOverCampaign, campaignDuration: i.campaignDuration,
+    contactsPerMonth, contactsPerWeek, totalMeetingsOverCampaign, campaignDuration: derivedDuration,
   });
 }
 
