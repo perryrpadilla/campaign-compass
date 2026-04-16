@@ -225,14 +225,23 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
 
   const selectedScenario = inputs.scenario;
   const activeScenario = scenarios[selectedScenario];
-  const [refOpen, setRefOpen] = useState(false);
   const [timePeriod, setTimePeriod] = useState<TimePeriod>("monthly");
   const mult = periodMultiplier[timePeriod];
   const pLabel = periodLabel[timePeriod].toLowerCase();
 
   return (
     <TimePeriodContext.Provider value={timePeriod}>
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="p-6 max-w-5xl mx-auto space-y-6 print-area">
+
+      {/* Print button */}
+      <div className="flex justify-end no-print">
+        <button
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 text-sm font-medium bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors shadow-sm"
+        >
+          <Printer className="w-4 h-4" /> Print / Save as PDF
+        </button>
+      </div>
 
       {/* Sustainability Warning */}
       {showWarning && inputs.mode !== "list" && (
