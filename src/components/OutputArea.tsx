@@ -102,12 +102,13 @@ function HeroMetric({ inputs, o, meetings, meetingsPerWeek, timePeriod, onTimePe
   }
 
   // List mode
-  const listTotalMeetings = meetings * inputs.campaignDuration;
+  const listDuration = o.campaignDuration ?? 1;
+  const listTotalMeetings = meetings * listDuration;
   return (
     <div className="metric-card-hero text-center animate-pulse-glow">
       <p className="text-sm uppercase tracking-wider opacity-80 mb-1">Expected Meetings Over Campaign</p>
       <p className="text-6xl font-extrabold">{formatMeetings(listTotalMeetings)}</p>
-      <p className="text-lg opacity-80 mt-1">{formatMeetings(meetings)} meetings/month × {inputs.campaignDuration} months</p>
+      <p className="text-lg opacity-80 mt-1">{formatMeetings(meetings)} meetings/month × {listDuration} months</p>
     </div>
   );
 }
@@ -304,13 +305,13 @@ export default function OutputArea({ inputs, onUpdateCosts }: Props) {
         <Card>
           <h3 className="section-title flex items-center gap-2"><CalendarDays className="w-5 h-5 text-primary" /> Campaign Timeline</h3>
           <StatRow label="Total contacts" value={formatNumber(inputs.totalContacts)} />
-          <StatRow label="Campaign duration" value={`${inputs.campaignDuration} months`} />
+          <StatRow label="Campaign duration" value={`${o.campaignDuration ?? 1} months`} sub="derived from list size & sustainable pace" />
           <StatRow label="Contacts per month" value={formatNumber(o.contactsPerMonth)} sub="sustainable pacing" />
           <StatRow label="Contacts per week" value={formatNumber(o.contactsPerWeek ?? 0)} sub="weekly batch size" />
           <StatRow label="Expected meetings/month" value={formatMeetings(activeScenario.meetings)} />
-          <StatRow label="Total meetings over campaign" value={formatMeetings(activeScenario.meetings * inputs.campaignDuration)} />
+          <StatRow label="Total meetings over campaign" value={formatMeetings(activeScenario.meetings * (o.campaignDuration ?? 1))} />
           <div className="mt-3 rounded-lg p-3 text-sm font-medium bg-primary/10 text-primary">
-            Your list of {formatNumber(inputs.totalContacts)} contacts at this pace will last {inputs.campaignDuration} months and produce approximately {formatMeetings(activeScenario.meetings * inputs.campaignDuration)} meetings.
+            Your list of {formatNumber(inputs.totalContacts)} contacts at this pace will last {o.campaignDuration ?? 1} months and produce approximately {formatMeetings(activeScenario.meetings * (o.campaignDuration ?? 1))} meetings.
           </div>
         </Card>
       )}
