@@ -128,7 +128,7 @@ function BudgetBreakdown({ inputs, o, onUpdateCosts }: { inputs: Inputs; o: Outp
 
   const resetOverrides = () => setOverrides({});
 
-  const grandTotal = rows.reduce((sum, _, i) => sum + getTotal(i), 0);
+  const grandTotal = rows.reduce((sum, _, i) => sum + getTotal(i), 0) * m;
 
   return (
     <Card>
