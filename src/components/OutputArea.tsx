@@ -50,22 +50,25 @@ function HeroMetric({ inputs, o, meetings, meetingsPerWeek, timePeriod, onTimePe
   if (inputs.mode === "budget") {
     const periods: TimePeriod[] = ["monthly", "quarterly", "yearly"];
     return (
-      <div className="metric-card-hero animate-pulse-glow grid grid-cols-3 divide-x divide-white/20">
-        {periods.map(p => {
-          const mult = periodMultiplier[p];
-          const isSelected = timePeriod === p;
-          return (
-            <button
-              key={p}
-              onClick={() => onTimePeriodChange(p)}
-              className={`text-center py-4 px-2 transition-all ${isSelected ? "bg-white/10 scale-105" : "opacity-60 hover:opacity-90 hover:bg-white/5"}`}
-            >
-              <p className="text-sm uppercase tracking-wider opacity-70 mb-1">{periodLabel[p]}</p>
-              <p className="text-5xl font-extrabold">{formatMeetings(meetings * mult)}</p>
-              {isSelected && <p className="text-xs mt-1 opacity-60">● Selected</p>}
-            </button>
-          );
-        })}
+      <div className="metric-card-hero animate-pulse-glow">
+        <p className="text-sm uppercase tracking-wider opacity-80 mb-3 text-center">Expected Meetings Booked</p>
+        <div className="grid grid-cols-3 divide-x divide-white/20">
+          {periods.map(p => {
+            const mult = periodMultiplier[p];
+            const isSelected = timePeriod === p;
+            return (
+              <button
+                key={p}
+                onClick={() => onTimePeriodChange(p)}
+                className={`text-center py-4 px-2 transition-all ${isSelected ? "bg-white/10 scale-105" : "opacity-60 hover:opacity-90 hover:bg-white/5"}`}
+              >
+                <p className="text-sm uppercase tracking-wider opacity-70 mb-1">{periodLabel[p]}</p>
+                <p className="text-5xl font-extrabold">{formatMeetings(meetings * mult)}</p>
+                {isSelected && <p className="text-xs mt-1 opacity-60">● Selected</p>}
+              </button>
+            );
+          })}
+        </div>
       </div>
     );
   }
