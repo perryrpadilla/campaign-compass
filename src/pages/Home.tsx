@@ -66,6 +66,7 @@ const MODES: { key: PlanningMode; label: string; desc: string; icon: React.Eleme
 /* ── Validation ── */
 function isFormComplete(f: FormState): boolean {
   if (!f.mode) return false;
+  if (!f.scenario) return false;
   if (!f.experience || !f.companyStage || !f.clientCount || !f.pmf || !f.messaging) return false;
 
   // Mode-specific
@@ -83,6 +84,7 @@ function isFormComplete(f: FormState): boolean {
 function formToInputs(f: FormState): Inputs {
   return {
     mode: f.mode as PlanningMode,
+    scenario: (f.scenario || "moderate") as any,
     budget: Number(f.budget) || 0,
     experience: f.experience as any,
     companyStage: f.companyStage as any,
