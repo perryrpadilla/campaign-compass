@@ -41,3 +41,24 @@ export const departmentMultiplier: Record<Department, number> = {
   "HR/People": 0.10,
   "C-Suite only": 0.08,
 };
+
+// --- Email marketing benchmarks ---
+
+export const emailMarketingBenchmarks: Record<Industry, {
+  avgOpenRate: number;
+  avgClickRate: number;
+  avgConversionRate: number;
+}> = {
+  "Technology/Software":     { avgOpenRate: 25, avgClickRate: 3.0, avgConversionRate: 1.5 },
+  "Healthcare/Biotech":      { avgOpenRate: 23, avgClickRate: 2.5, avgConversionRate: 1.2 },
+  "Financial Services":      { avgOpenRate: 22, avgClickRate: 2.8, avgConversionRate: 1.8 },
+  "Manufacturing":           { avgOpenRate: 20, avgClickRate: 2.2, avgConversionRate: 1.0 },
+  "Professional Services":   { avgOpenRate: 24, avgClickRate: 3.2, avgConversionRate: 1.6 },
+  "Retail/E-commerce":       { avgOpenRate: 18, avgClickRate: 2.5, avgConversionRate: 2.5 },
+  "Real Estate/Property":    { avgOpenRate: 21, avgClickRate: 2.0, avgConversionRate: 1.2 },
+  "Education":               { avgOpenRate: 28, avgClickRate: 3.5, avgConversionRate: 1.4 },
+  "Construction":            { avgOpenRate: 20, avgClickRate: 2.0, avgConversionRate: 1.0 },
+  "Media/Entertainment":     { avgOpenRate: 22, avgClickRate: 3.0, avgConversionRate: 1.8 },
+  "Energy/Utilities":        { avgOpenRate: 20, avgClickRate: 2.2, avgConversionRate: 1.0 },
+  "Other/Multiple":          { avgOpenRate: 22, avgClickRate: 2.5, avgConversionRate: 1.5 },
+};

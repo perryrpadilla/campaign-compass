@@ -1,21 +1,32 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import type { Inputs } from "@/lib/types";
+import type { Inputs, ChannelType, ChannelAttribution } from "@/lib/types";
 import { DEFAULT_INPUTS } from "@/lib/types";
+import { getDefaultAttribution } from "@/lib/channelDefaults";
 import InputSidebar from "@/components/InputSidebar";
 import OutputArea from "@/components/OutputArea";
+import MultiChannelOutputArea from "@/components/MultiChannelOutputArea";
 import { Menu, X } from "lucide-react";
 
 export default function Results() {
   const location = useLocation();
   const navigate = useNavigate();
-  const initialInputs = (location.state as any)?.inputs ?? DEFAULT_INPUTS;
+  const state = location.state as any;
+  const initialInputs = state?.inputs ?? DEFAULT_INPUTS;
+  const initialChannels: ChannelType[] = state?.enabledChannels ?? ["cold_email"];
+  const initialAttribution: ChannelAttribution[] =
+    state?.channelAttribution ?? getDefaultAttribution(initialInputs.companyStage, initialChannels);
+
   const [inputs, setInputs] = useState<Inputs>(initialInputs);
+  const [enabledChannels] = useState<ChannelType[]>(initialChannels);
+  const [channelAttribution] = useState<ChannelAttribution[]>(initialAttribution);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleCostUpdate = (key: "enrichmentCost" | "dialerCost", value: number) => {
     setInputs(prev => ({ ...prev, [key]: value }));
   };
+
+  const isMultiChannel = enabledChannels.length > 1;
 
   return (
     <div className="flex min-h-screen">
@@ -43,7 +54,16 @@ export default function Results() {
 
       {/* Main content */}
       <main className="flex-1 min-h-screen overflow-y-auto">
-        <OutputArea inputs={inputs} onUpdateCosts={handleCostUpdate} />
+        {isMultiChannel ? (
+          <MultiChannelOutputArea
+            inputs={inputs}
+            enabledChannels={enabledChannels}
+            channelAttribution={channelAttribution}
+            onUpdateCosts={handleCostUpdate}
+          />
+        ) : (
+          <OutputArea inputs={inputs} onUpdateCosts={handleCostUpdate} />
+        )}
       </main>
     </div>
   );

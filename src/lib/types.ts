@@ -107,6 +107,82 @@ export interface Outputs {
   activeSegment?: ICPSegment;
 }
 
+// --- Channel types (cold email + email marketing) ---
+
+export type ChannelType = "cold_email" | "email_marketing";
+
+export interface ChannelAttribution {
+  channelType: ChannelType;
+  enabled: boolean;
+  pipelinePercent: number;
+}
+
+export interface EmailMarketingInputs {
+  subscriberCount: number;
+  monthlyGrowthRate: number;
+  sendsPerMonth: number;
+  openRate: number;
+  clickRate: number;
+  conversionRate: number;
+  revenuePerConversion: number;
+  listChurnRate: number;
+  espCost: number;
+}
+
+export type ChannelInputs =
+  | { type: "cold_email"; config: Inputs }
+  | { type: "email_marketing"; config: EmailMarketingInputs };
+
+export interface ChannelOutput {
+  channelType: ChannelType;
+  channelLabel: string;
+  enabled: boolean;
+  touchpointsPerMonth: number;
+  leadsPerMonth: number;
+  meetingsPerMonth: number;
+  expectedDealsPerMonth: number;
+  monthlyCost: number;
+  costPerLead: number;
+  costPerMeeting: number;
+  costPerDeal: number;
+  expectedMonthlyRevenue: number;
+  roi: number;
+  paybackMonths: number;
+  pipelinePercent: number;
+  detail: Record<string, string | number>;
+}
+
+export interface MultiChannelInputs {
+  revenueTarget: number;
+  averageDealSize: number;
+  closeRate: number;
+  companyStage: CompanyStage;
+  industry: string;
+  channels: ChannelInputs[];
+  attribution: ChannelAttribution[];
+  mode: PlanningMode;
+  scenario: Scenario;
+}
+
+export interface MultiChannelOutputs {
+  channels: ChannelOutput[];
+  totalMonthlyCost: number;
+  totalMeetingsPerMonth: number;
+  totalExpectedDealsPerMonth: number;
+  totalExpectedMonthlyRevenue: number;
+  blendedCostPerMeeting: number;
+  blendedCostPerDeal: number;
+  blendedROI: number;
+  revenueGap: number;
+  revenueAttainmentPercent: number;
+  coldEmailDetail?: Outputs;
+}
+
+export const CHANNEL_LABELS: Record<ChannelType, string> = {
+  cold_email: "Cold Email Outbound",
+  email_marketing: "Email Marketing",
+};
+
 export const DEFAULT_INPUTS: Inputs = {
   mode: "budget",
   scenario: "moderate",
