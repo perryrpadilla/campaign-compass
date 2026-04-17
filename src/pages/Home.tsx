@@ -1,17 +1,33 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { Inputs, PlanningMode, ICPSegment } from "@/lib/types";
-import { DEFAULT_ICP_SEGMENT } from "@/lib/types";
+import type { Inputs, PlanningMode, ICPSegment, ChannelType, ChannelAttribution } from "@/lib/types";
+import { DEFAULT_ICP_SEGMENT, CHANNEL_LABELS } from "@/lib/types";
+import { getDefaultAttribution } from "@/lib/channelDefaults";
+import { CHANNEL_METADATA } from "@/lib/channelDefaults";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import {
   ArrowRight, DollarSign, Target, TrendingUp, List, Zap, BarChart3,
-  Sparkles, Loader2, X, Plus, RefreshCw, Pencil, Check, ChevronDown, ChevronRight, Settings2, Users
+  Sparkles, Loader2, X, Plus, RefreshCw, Pencil, Check, ChevronDown, ChevronRight, Settings2, Users,
+  Mail, Inbox, Percent, Megaphone
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useMarketingAgent } from "@/hooks/useMarketingAgent";
+import ChatInterface from "@/components/ChatInterface";
+import { MessageSquare, SlidersHorizontal } from "lucide-react";
+
+const CHANNEL_ICONS: Record<ChannelType, React.ElementType> = {
+  cold_email: Mail,
+  email_marketing: Inbox,
+};
+
+const ALL_CHANNELS: ChannelType[] = [
+  "cold_email",
+  "email_marketing",
+];
 
 /* ── Types for the form (nullable versions) ── */
 interface FormState {
@@ -33,6 +49,8 @@ interface FormState {
   closeRate: string;
   totalContacts: string;
   campaignDuration: string;
+  enabledChannels: ChannelType[];
+  channelAttribution: ChannelAttribution[];
 }
 
 const EMPTY_FORM: FormState = {
@@ -54,6 +72,8 @@ const EMPTY_FORM: FormState = {
   closeRate: "",
   totalContacts: "",
   campaignDuration: "",
+  enabledChannels: [],
+  channelAttribution: [],
 };
 
 const MODES: { key: PlanningMode; label: string; desc: string; icon: React.ElementType }[] = [
@@ -308,7 +328,10 @@ function Section({ icon: Icon, title, children, step }: { icon: React.ElementTyp
 }
 
 /* ── Main Home Page ── */
+type ViewMode = "chat" | "form";
+
 export default function Home() {
+  const [viewMode, setViewMode] = useState<ViewMode>("chat");
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [websiteUrl, setWebsiteUrl] = useState("");
@@ -317,6 +340,7 @@ export default function Home() {
   const [icpGenerated, setIcpGenerated] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const agent = useMarketingAgent();
 
   const complete = isFormComplete(form);
 
@@ -368,44 +392,107 @@ export default function Home() {
     }
   };
 
+  const toggleChannel = (ch: ChannelType) => {
+    setForm(prev => {
+      const wasEnabled = prev.enabledChannels.includes(ch);
+      const updated = wasEnabled
+        ? prev.enabledChannels.filter(c => c !== ch)
+        : [...prev.enabledChannels, ch];
+      if (updated.length === 0) return prev;
+      const stage = (prev.companyStage || "Early-stage") as any;
+      return { ...prev, enabledChannels: updated, channelAttribution: getDefaultAttribution(stage, updated) };
+    });
+  };
+
+  const updateAttribution = (channelType: ChannelType, percent: number) => {
+    setForm(prev => ({
+      ...prev,
+      channelAttribution: prev.channelAttribution.map(a =>
+        a.channelType === channelType ? { ...a, pipelinePercent: percent } : a
+      ),
+    }));
+  };
+
+  const useRecommendedSplit = () => {
+    const stage = (form.companyStage || "Early-stage") as any;
+    setForm(prev => ({ ...prev, channelAttribution: getDefaultAttribution(stage, prev.enabledChannels) }));
+  };
+
   const handleViewResults = () => {
     if (!complete) return;
-    navigate("/results", { state: { inputs: formToInputs(form) } });
+    navigate("/results", {
+      state: {
+        inputs: formToInputs(form),
+        enabledChannels: form.enabledChannels,
+        channelAttribution: form.channelAttribution,
+      },
+    });
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Hero */}
       <div className="relative overflow-hidden border-b">
         <div className="absolute inset-0 bg-[linear-gradient(135deg,hsl(217,91%,50%),hsl(230,80%,60%))] opacity-[0.04]" />
         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[radial-gradient(circle,hsl(217,91%,50%)_0%,transparent_70%)] opacity-[0.06] -translate-y-1/2 translate-x-1/4" />
-        <div className="relative max-w-3xl mx-auto px-6 pt-14 pb-10 text-center">
+        <div className="relative max-w-3xl mx-auto px-6 pt-14 pb-8 text-center">
           <div className="inline-flex items-center gap-2 bg-primary/10 text-primary text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
             <Zap className="w-3.5 h-3.5" />
-            Cold Email Campaign Planner
+            Marketing Strategy Planner
           </div>
           <h1 className="text-4xl md:text-5xl font-extrabold text-foreground tracking-tight mb-4 leading-tight">
-            Plan your outbound<br />campaign with confidence
+            Plan your marketing<br />strategy with confidence
           </h1>
           <p className="text-muted-foreground text-base md:text-lg max-w-lg mx-auto leading-relaxed">
-            Fill in your details below to get a realistic forecast of meetings, costs, and infrastructure needs.
+            Plan your cold email outbound and email marketing campaigns with realistic, formula-driven ROI projections.
           </p>
-          <div className="flex flex-wrap justify-center gap-3 mt-7">
-            {[
-              { icon: Target, text: "Funnel projections" },
-              { icon: BarChart3, text: "Budget breakdown" },
-              { icon: Zap, text: "Infrastructure plan" },
-            ].map(({ icon: Icon, text }) => (
-              <div key={text} className="flex items-center gap-1.5 bg-card border rounded-full px-4 py-2 text-xs font-medium text-muted-foreground shadow-sm">
-                <Icon className="w-3.5 h-3.5 text-primary" />
-                {text}
-              </div>
-            ))}
+
+          {/* View mode toggle */}
+          <div className="flex justify-center mt-7">
+            <div className="inline-flex bg-muted rounded-lg p-1 gap-1">
+              <button
+                onClick={() => setViewMode("chat")}
+                className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                  viewMode === "chat"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <MessageSquare className="w-4 h-4" />
+                AI Strategist
+              </button>
+              <button
+                onClick={() => setViewMode("form")}
+                className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                  viewMode === "form"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                Manual Setup
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Form sections */}
+      {/* Chat mode */}
+      {viewMode === "chat" && (
+        <div className="flex-1 flex flex-col">
+          <ChatInterface
+            messages={agent.messages}
+            isLoading={agent.isLoading}
+            strategyResult={agent.strategyResult}
+            onSendMessage={agent.sendMessage}
+            onReset={agent.reset}
+          />
+        </div>
+      )}
+
+      {/* Form mode */}
+      {viewMode === "form" && (
+      <>
       <div className="max-w-2xl mx-auto px-4 py-10 space-y-6 pb-32">
 
         {/* 1: Planning Mode */}
@@ -435,7 +522,86 @@ export default function Home() {
           </div>
         </Section>
 
-        {/* 2: Mode-specific + profile — only show if mode is selected */}
+        {/* 2: Marketing Channels */}
+        {form.mode && (
+          <Section icon={Megaphone} title="Marketing Channels" step={2}>
+            <p className="text-sm text-muted-foreground mb-4">
+              Select all channels you're using or plan to use. This ensures your projections account for your full marketing mix.
+            </p>
+            <div className="grid grid-cols-2 gap-3 mb-6">
+              {ALL_CHANNELS.map(ch => {
+                const active = form.enabledChannels.includes(ch);
+                const Icon = CHANNEL_ICONS[ch];
+                const meta = CHANNEL_METADATA[ch];
+                return (
+                  <button
+                    key={ch}
+                    type="button"
+                    onClick={() => toggleChannel(ch)}
+                    className={`flex flex-col items-start gap-1 rounded-xl p-4 text-left text-sm transition-all border ${
+                      active
+                        ? "bg-primary/5 border-primary text-primary shadow-sm"
+                        : "bg-background border-border text-muted-foreground hover:border-primary/30 hover:bg-muted/30"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Icon className="w-4 h-4" />
+                      <span className="font-semibold text-xs">{CHANNEL_LABELS[ch]}</span>
+                    </div>
+                    <span className="text-[10px] opacity-70 leading-tight">{meta.description}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {form.enabledChannels.length > 1 && (
+              <div className="bg-muted/40 rounded-xl p-5 border border-border">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <Percent className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-semibold text-foreground">Pipeline Attribution</span>
+                  </div>
+                  <Button size="sm" variant="ghost" onClick={useRecommendedSplit} className="text-xs h-7">
+                    <RefreshCw className="w-3 h-3 mr-1" /> Use recommended split
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground mb-4">
+                  What percentage of your pipeline will each channel drive? This affects revenue projections.
+                </p>
+                <div className="space-y-3">
+                  {form.channelAttribution
+                    .filter(a => a.enabled)
+                    .map(attr => {
+                      const Icon = CHANNEL_ICONS[attr.channelType];
+                      return (
+                        <div key={attr.channelType} className="flex items-center gap-3">
+                          <Icon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                          <span className="text-sm text-foreground w-40 truncate">{CHANNEL_LABELS[attr.channelType]}</span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={attr.pipelinePercent}
+                            onChange={e => updateAttribution(attr.channelType, Number(e.target.value))}
+                            className="flex-1 h-2 accent-primary"
+                          />
+                          <span className="text-sm font-semibold text-foreground w-12 text-right">{attr.pipelinePercent}%</span>
+                        </div>
+                      );
+                    })}
+                </div>
+                {(() => {
+                  const total = form.channelAttribution.filter(a => a.enabled).reduce((s, a) => s + a.pipelinePercent, 0);
+                  return total !== 100 ? (
+                    <p className="text-xs text-amber-600 mt-3">Attribution totals {total}% — should equal 100%</p>
+                  ) : null;
+                })()}
+              </div>
+            )}
+          </Section>
+        )}
+
+        {/* 3: Mode-specific + profile — only show if mode is selected */}
         {form.mode && (
           <Section
             icon={form.mode === "budget" ? DollarSign : form.mode === "meetings" ? Target : form.mode === "revenue" ? TrendingUp : List}
@@ -445,7 +611,7 @@ export default function Home() {
               form.mode === "revenue" ? "Revenue Target & Profile" :
               "List Size & Profile"
             }
-            step={2}
+            step={3}
           >
             {form.mode === "budget" && (
               <NumberField label="Monthly budget ceiling" helper="Total monthly spend for domains, mailboxes, warmup." value={form.budget} onChange={v => set("budget", v)} min={0} prefix="$" placeholder="e.g. 500" />
@@ -505,9 +671,9 @@ export default function Home() {
           </Section>
         )}
 
-        {/* 3: ICP */}
+        {/* 4: ICP */}
         {form.mode && (
-          <Section icon={Users} title="Ideal Customer Profile" step={3}>
+          <Section icon={Users} title="Ideal Customer Profile" step={4}>
             {/* AI Assist */}
             <div className="bg-muted/40 rounded-xl p-5 mb-6 border border-border">
               <div className="flex items-center gap-2 mb-3">
@@ -564,7 +730,7 @@ export default function Home() {
           </Section>
         )}
 
-        {/* 4: Advanced (optional) */}
+        {/* 5: Advanced (optional) */}
         {form.mode && (
           <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
             <button
@@ -572,7 +738,7 @@ export default function Home() {
               className="flex items-center justify-between w-full p-6 md:p-8 text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary text-sm font-bold">4</div>
+                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary text-sm font-bold">5</div>
                 <div className="flex items-center gap-2">
                   <Settings2 className="w-5 h-5 text-primary" />
                   <h2 className="text-lg font-semibold text-foreground">Campaign Settings <span className="text-sm font-normal text-muted-foreground">(optional)</span></h2>
@@ -612,6 +778,8 @@ export default function Home() {
           )}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }
